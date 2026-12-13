@@ -57,6 +57,27 @@ public sealed class WindowsDesktopIntegration : IDesktopIntegration
 
         SendMessageTimeout(progman, 0x052C, IntPtr.Zero, IntPtr.Zero, SMTO_ABORTIFHUNG, 1000, out _);
 
+        // Windows 11 keeps the desktop-layer WorkerW as a *child* of Progman
+        // (alongside SHELLDLL_DefView / SysListView32), not as a top-level window.
+        var after = IntPtr.Zero;
+        while (true)
+        {
+            var child = FindWindowEx(progman, after, "WorkerW", null);
+            if (child == IntPtr.Zero)
+            {
+                break;
+            }
+            if (GetWindowRect(child, out var rect)
+                && rect.Right - rect.Left >= 800
+                && rect.Bottom - rect.Top >= 600)
+            {
+                return child;
+            }
+            after = child;
+        }
+
+        // Classic Windows 10 layout: find the top level owning SHELLDLL_DefView,
+        // then take the next top-level WorkerW in the Z order.
         var result = IntPtr.Zero;
         EnumWindows((hwnd, _) =>
         {
@@ -86,11 +107,23 @@ public sealed class WindowsDesktopIntegration : IDesktopIntegration
     [DllImport("user32.dll")]
     private static extern IntPtr SetParent(IntPtr child, IntPtr parent);
 
+    [DllImport("user32.dll")]
+    private static extern bool GetWindowRect(IntPtr hWnd, out Rect rect);
+
     [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
     private static extern IntPtr GetWindowLongPtr(IntPtr hWnd, int index);
 
     [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]
     private static extern IntPtr SetWindowLongPtr(IntPtr hWnd, int index, IntPtr value);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Rect
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
 
     private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
 }

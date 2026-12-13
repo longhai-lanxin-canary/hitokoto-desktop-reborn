@@ -36,6 +36,9 @@ public partial class App : Application
             var mainWindow = new MainWindow { DataContext = _mainViewModel };
             lifetime.MainWindow = mainWindow;
             _mainViewModel.Attach(mainWindow);
+            // The platform handle (HWND / XID / NSWindow) only exists once the
+            // window is opened; desktop-layer integration depends on it.
+            mainWindow.Opened += (_, _) => _mainViewModel.ApplySavedDesktopMode();
 
             _trayIcon = new TrayIcon
             {
@@ -52,8 +55,13 @@ public partial class App : Application
             menu.Items.Add(new NativeMenuItemSeparator());
 
             var updateItem = new NativeMenuItem { Command = _mainViewModel.CheckForUpdatesCommand };
+            // NativeMenuItem is not part of the visual tree and has no DataContext,
+            // so the binding needs an explicit source.
             updateItem.Bind(NativeMenuItem.HeaderProperty,
-                new Avalonia.Data.Binding(nameof(MainWindowViewModel.UpdateMenuText)));
+                new Avalonia.Data.Binding(nameof(MainWindowViewModel.UpdateMenuText))
+                {
+                    Source = _mainViewModel,
+                });
             menu.Items.Add(updateItem);
             menu.Items.Add(new NativeMenuItem("打开下载页") { Command = _mainViewModel.OpenReleasesCommand });
             menu.Items.Add(new NativeMenuItemSeparator());

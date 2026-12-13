@@ -29,13 +29,14 @@ platform/linux/layer-shell-helper   Wayland background layer 原生伴生进程�
 
 | 平台 | 桌面挂件模式实现 | 验证情况 |
 | --- | --- | --- |
-| Windows | Win32 `WorkerW` + `WS_EX_TOOLWINDOW` | 本地编译通过，行为待真机回归 |
+| Windows | Win32 Progman 子 `WorkerW` + `WS_EX_TOOLWINDOW` | **0.1.0 本机实测通过**：挂件成为 Progman 子窗口，Win+D 后仍可见 |
 | macOS | `CGWindowLevelForKey(kCGDesktopWindowLevelKey)` + collectionBehavior | CI 编译通过，行为待真机回归 |
 | Linux X11 / XWayland | EWMH `_NET_WM_WINDOW_TYPE_DESKTOP` + `_NET_WM_STATE_BELOW` 等 | CI 编译通过，行为待真机回归 |
 | Linux Wayland (KWin、Sway、Hyprland、niri、COSMIC…) | `zwlr_layer_shell_v1` background layer，独立原生渲染进程 | helper 在 CI 编译验证，行为待真机回归 |
 | Linux GNOME / Mutter | 随包 GNOME Shell 扩展经 D-Bus 维持 below 状态（近似） | 静态检查，行为待真机回归 |
 
 任何后端初始化失败都会自动降级为普通置顶窗口，不会让挂件消失。
+桌面层在窗口 `Opened` 之后才应用——此时平台原生句柄（HWND / XID / NSWindow）才存在。
 详见 [`platform/linux/README.md`](platform/linux/README.md)。
 
 ## 构建

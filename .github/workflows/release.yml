@@ -24,7 +24,12 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 11.0.x
-      - run: dotnet publish src/Hitokoto.App/Hitokoto.App.csproj -c Release -r ${{ matrix.rid }} --self-contained false -o artifacts/${{ matrix.rid }}
+      - name: Publish Windows self-contained single file
+        if: runner.os == 'Windows'
+        run: dotnet publish src/Hitokoto.App/Hitokoto.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -o artifacts/win-x64
+      - name: Publish macOS / Linux framework-dependent
+        if: runner.os != 'Windows'
+        run: dotnet publish src/Hitokoto.App/Hitokoto.App.csproj -c Release -r ${{ matrix.rid }} --self-contained false -o artifacts/${{ matrix.rid }}
       - name: Bundle Linux desktop-layer assets
         if: runner.os == 'Linux'
         run: |

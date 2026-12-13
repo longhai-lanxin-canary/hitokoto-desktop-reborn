@@ -47,13 +47,19 @@ public partial class MainWindowViewModel(
     public void Attach(object window)
     {
         _window = window;
-        ApplyDesktopMode(quoteService.Settings.DesktopMode
-            ? DesktopMode.DesktopWidget
-            : DesktopMode.AlwaysOnTop);
         RefreshDisplay(quoteService.LastSentence);
         StartTimer();
         _ = RefreshAsync();
     }
+
+    /// <summary>
+    /// Applies the saved desktop mode once the native window handle exists.
+    /// Must be called after the window is opened, not during app initialization.
+    /// </summary>
+    public void ApplySavedDesktopMode() =>
+        ApplyDesktopMode(quoteService.Settings.DesktopMode
+            ? DesktopMode.DesktopWidget
+            : DesktopMode.AlwaysOnTop);
 
     public void ApplyDesktopMode(DesktopMode mode)
     {
