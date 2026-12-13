@@ -1,0 +1,29 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Hitokoto.App.Views.MainWindow"
+        Title="Hitokoto"
+        Width="960" Height="96"
+        SystemDecorations="None"
+        Background="Transparent"
+        TransparencyLevelHint="Transparent"
+        ShowInTaskbar="False"
+        CanResize="False"
+        Topmost="True">
+    <Border Background="#66000000" CornerRadius="6" Padding="24,8">
+        <Grid RowDefinitions="*,Auto">
+            <TextBlock Grid.Row="0"
+                       Text="{Binding SentenceText}"
+                       FontSize="{Binding FontSize, FallbackValue=28}"
+                       Foreground="White"
+                       TextAlignment="Center"
+                       VerticalAlignment="Center"
+                       TextWrapping="Wrap" />
+            <TextBlock Grid.Row="1"
+                       Text="{Binding SourceText}"
+                       FontSize="16"
+                       Foreground="#DDFFFFFF"
+                       TextAlignment="Right"
+                       Margin="0,0,8,0" />
+        </Grid>
+    </Border>
+</Window>
