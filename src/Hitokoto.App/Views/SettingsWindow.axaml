@@ -2,18 +2,55 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="Hitokoto.App.Views.SettingsWindow"
         Title="设置 - Hitokoto"
-        Width="460" Height="520"
+        Width="520" Height="740"
         WindowStartupLocation="CenterScreen">
     <ScrollViewer>
-        <StackPanel Margin="24" Spacing="14">
+        <StackPanel Margin="24" Spacing="12">
+            <TextBlock Text="取句" FontSize="16" FontWeight="SemiBold" />
+
+            <TextBlock Text="句子分类" />
+            <ItemsControl ItemsSource="{Binding CategoryChoices}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <CheckBox Content="{Binding Label}" IsChecked="{Binding IsSelected}"
+                                  Margin="0,2,14,2" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="{Binding CategoryHint}" FontSize="11" Opacity="0.6" TextWrapping="Wrap" />
+            <TextBlock Text="注：j（网易云）已于 2022-11-18 停用，故不提供。" FontSize="11" Opacity="0.5" TextWrapping="Wrap" />
+
+            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="句子最小长度" />
+                <NumericUpDown Grid.Row="1" Grid.Column="0" Value="{Binding MinLength}"
+                               Minimum="0" Maximum="500" Increment="5" Margin="0,0,8,0" />
+                <TextBlock Grid.Row="0" Grid.Column="1" Text="句子最大长度" Margin="8,0,0,0" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding MaxLength}"
+                               Minimum="0" Maximum="500" Increment="5" Margin="8,0,0,0" />
+            </Grid>
+            <TextBlock Text="对应官方 min_length / max_length；接口默认上限为 30 字，挂件默认放宽到 100 字。"
+                       FontSize="11" Opacity="0.5" TextWrapping="Wrap" />
+
             <TextBlock Text="刷新间隔（秒）" />
             <NumericUpDown Value="{Binding IntervalSeconds}" Minimum="5" Maximum="3600" Increment="5" />
 
-            <TextBlock Text="一言分类（留空为全部）" />
-            <TextBox Text="{Binding Category}" Watermark="例如 a / b / c" />
+            <TextBlock Text="API 线路" />
+            <ComboBox SelectedIndex="{Binding ApiLine}">
+                <ComboBoxItem Content="全球线路 v1.hitokoto.cn（2 QPS）" />
+                <ComboBoxItem Content="海外线路 international.v1.hitokoto.cn（20 QPS，2 秒缓存）" />
+                <ComboBoxItem Content="自部署 / 自定义实例" />
+            </ComboBox>
+            <TextBlock Text="自定义 API 地址" IsVisible="{Binding IsCustomApi}" />
+            <TextBox Text="{Binding ApiBaseUrl}" Watermark="https://your-instance.example.com"
+                     IsVisible="{Binding IsCustomApi}" />
+            <TextBlock Text="{Binding ApiHint}" FontSize="11" Opacity="0.6" TextWrapping="Wrap" />
 
-            <TextBlock Text="自定义 API 地址" />
-            <TextBox Text="{Binding ApiBaseUrl}" />
+            <TextBlock Text="外观与行为" FontSize="16" FontWeight="SemiBold" Margin="0,8,0,0" />
 
             <TextBlock Text="字体大小" />
             <NumericUpDown Value="{Binding FontSize}" Minimum="12" Maximum="72" Increment="2" />
@@ -39,7 +76,10 @@
                 </StackPanel>
             </Border>
 
-            <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <TextBlock Text="{Binding ValidationMessage}" Foreground="#C62828" FontSize="12"
+                       TextWrapping="Wrap" IsVisible="{Binding HasValidationMessage}" />
+
+            <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,8,0,0">
                 <Button Content="保存" Command="{Binding SaveCommand}" Width="100" />
             </StackPanel>
         </StackPanel>

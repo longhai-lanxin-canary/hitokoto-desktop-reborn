@@ -4,11 +4,14 @@
 
 ## 特性
 
-- 从 `https://v1.hitokoto.cn` 获取句子，支持分类、自定义 API、失败时回退到上一条缓存
-- 透明无边框挂件，可拖拽；托盘菜单支持刷新、复制、收藏、设置、退出
+- 按 [官方语句接口](https://developer.hitokoto.cn/sentence/) 契约取句：多分类（`c` 可重复）、
+  `min_length`/`max_length`、`encode=json&charset=utf-8`、全球/海外/自部署线路、HTTPS 强制
+- 公益服务友好的请求策略：2 秒全局最小间隔、失败指数退避、线路缓存去重、真实状态反馈
+- 透明无边框挂件，可拖拽；双击句子跳转官网 uuid 页，悬停浮出操作条，支持快捷键
+- 托盘菜单支持换一句、复制、收藏、官网溯源、历史、设置、退出
 - 桌面挂件模式（默认）/ 普通置顶模式可切换
-- 历史记录与收藏，设置持久化
-- 可配置刷新间隔、字体大小、透明度、开机自启、自定义 API
+- 历史记录与收藏（含可视化窗口），设置持久化
+- 可配置刷新间隔、分类多选、句子长度、字体大小、透明度、开机自启、自定义 API
 - 开机自启三平台落地：Windows 注册表 `Run`、Linux XDG `autostart`、macOS LaunchAgent
 - 轻量更新检查：跟随 GitHub Releases `/releases/latest` 重定向读取 tag，不走 REST API、
   不需要服务器，也不内嵌 token；发现新版本后在托盘提示并打开下载页（手动升级）
@@ -20,10 +23,20 @@ src/Hitokoto.Core                    业务领域：模型、API 客户端、缓
 src/Hitokoto.App                    Avalonia UI：主窗口、设置窗口、托盘
 src/Hitokoto.App/Platform           三平台桌面层适配（Win32 / Cocoa-CG / X11+Wayland）
 tests/Hitokoto.Tests                xUnit 单元测试
+docs                               与官方 API 的对齐说明、交互方案
 .github/workflows                   CI 与发布流水线
 platform/linux/gnome-extension      GNOME Shell 扩展（Mutter 无 layer-shell）
 platform/linux/layer-shell-helper   Wayland background layer 原生伴生进程（C）
 ```
+
+## 交互与 API 契约
+
+请求参数、限流、缓存去重、uuid 溯源链接与交互设计的完整说明见
+[`docs/API-对齐与交互方案.md`](docs/API-对齐与交互方案.md)。
+
+要点：官方全球线路仅 2 QPS、海外线路有 2 秒缓存、`max_length` 默认为 30 字、
+`c` 支持重复传参、分类 `j`（网易云）已停用、域名强制 HTTPS，
+官方还明确希望客户端附加 `https://hitokoto.cn?uuid=[uuid]` 链接。这些都已在本项目落地。
 
 ## 桌面层实现状态
 

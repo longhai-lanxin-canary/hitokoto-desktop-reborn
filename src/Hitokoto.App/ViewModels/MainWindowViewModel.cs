@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Media;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -18,6 +19,7 @@ public partial class MainWindowViewModel(
     UpdateChecker updateChecker) : ViewModelBase
 {
     private DispatcherTimer? _timer;
+    private DispatcherTimer? _statusTimer;
     private object? _window;
 
     [ObservableProperty]
@@ -30,7 +32,27 @@ public partial class MainWindowViewModel(
     private string statusText = string.Empty;
 
     [ObservableProperty]
+    private string categoryText = string.Empty;
+
+    [ObservableProperty]
     private bool isFavorite;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(WidgetBackground))]
+    private bool showActions;
+
+    /// <summary>
+    /// The opacity setting now actually drives the widget background; hovering
+    /// deepens it so the action bar stays legible over busy wallpapers/windows.
+    /// </summary>
+    public IBrush WidgetBackground
+    {
+        get
+        {
+            var alpha = (int)(quoteService.Settings.Opacity * 160) + (ShowActions ? 0x60 : 0);
+            return new SolidColorBrush(Color.FromArgb((byte)Math.Min(255, alpha), 0, 0, 0));
+        }
+    }
 
     [ObservableProperty]
     private int fontSize = quoteService.Settings.FontSize;
@@ -80,12 +102,34 @@ public partial class MainWindowViewModel(
         _timer.Start();
     }
 
+    private void SetStatus(string message, bool autoClear = false)
+    {
+        StatusText = message;
+        _statusTimer?.Stop();
+        if (!autoClear)
+        {
+            return;
+        }
+        _statusTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+        _statusTimer.Tick += (_, _) =>
+        {
+            _statusTimer?.Stop();
+            StatusText = string.Empty;
+        };
+        _statusTimer.Start();
+    }
+
     private void RefreshDisplay(Sentence sentence)
     {
         SentenceText = sentence.Text;
         SourceText = string.IsNullOrWhiteSpace(sentence.DisplaySource)
             ? string.Empty
             : $"—— {sentence.DisplaySource}";
+        CategoryText = string.IsNullOrWhiteSpace(sentence.Type) ? string.Empty : sentence.CategoryName;
+        // max_length can now return sentences far longer than the API's 30-char
+        // default. Shrink the font for long text so it wraps instead of clipping.
+        var length = sentence.Text.Length;
+        FontSize = length > 90 ? 18 : length > 55 ? 22 : quoteService.Settings.FontSize;
         IsFavorite = quoteService.IsFavorite();
         PushContent();
     }
@@ -97,7 +141,7 @@ public partial class MainWindowViewModel(
         desktopIntegration.SetContent(
             SentenceText,
             quoteService.LastSentence.DisplaySource,
-            settings.FontSize,
+            FontSize,
             settings.Opacity,
             (int)(window?.Width ?? settings.WindowWidth),
             (int)(window?.Height ?? settings.WindowHeight));
@@ -106,22 +150,27 @@ public partial class MainWindowViewModel(
     [RelayCommand]
     private async Task RefreshAsync()
     {
-        StatusText = "更新中…";
-        var sentence = await quoteService.RefreshAsync(CancellationToken.None);
-        RefreshDisplay(sentence);
-        StatusText = string.IsNullOrWhiteSpace(sentence.Text) ? "获取失败，显示缓存" : "已更新";
+        SetStatus("更新中…");
+        var result = await quoteService.RefreshAsync(CancellationToken.None);
+        RefreshDisplay(result.Sentence);
+        SetStatus(result.Message, result.Outcome is RefreshOutcome.Updated or RefreshOutcome.Duplicate);
     }
 
     [RelayCommand]
     private async Task CopyAsync()
     {
         var text = $"{quoteService.LastSentence.Text}\n{quoteService.LastSentence.DisplaySource}";
+        await CopyTextAsync(text);
+        SetStatus("已复制", true);
+    }
+
+    private async Task CopyTextAsync(string text)
+    {
         var clipboard = (_window as TopLevel)?.Clipboard;
         if (clipboard is not null)
         {
             await clipboard.SetTextAsync(text);
         }
-        StatusText = "已复制";
     }
 
     [RelayCommand]
@@ -129,7 +178,21 @@ public partial class MainWindowViewModel(
     {
         quoteService.ToggleFavorite();
         IsFavorite = quoteService.IsFavorite();
-        StatusText = IsFavorite ? "已收藏" : "已取消收藏";
+        SetStatus(IsFavorite ? "已收藏" : "已取消收藏", true);
+    }
+
+    /// <summary>The official docs ask clients to link back via the sentence uuid.</summary>
+    [RelayCommand]
+    private void OpenPermalink()
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(quoteService.LastSentence.Permalink) { UseShellExecute = true });
+        }
+        catch (Exception)
+        {
+            SetStatus("无法打开浏览器");
+        }
     }
 
     [RelayCommand]
@@ -145,12 +208,44 @@ public partial class MainWindowViewModel(
             ApplyDesktopMode(updated.DesktopMode
                 ? DesktopMode.DesktopWidget
                 : DesktopMode.AlwaysOnTop);
-            FontSize = updated.FontSize;
-            PushContent();
+            RefreshDisplay(quoteService.LastSentence);
+            OnPropertyChanged(nameof(WidgetBackground));
             StartTimer();
             window.Close();
+            _ = RefreshAsync();
         };
         window.Show();
+    }
+
+    [RelayCommand]
+    private void OpenHistory()
+    {
+        var vm = new HistoryWindowViewModel(
+            quoteService.GetHistory,
+            ShowFromHistory,
+            CopyTextAsync,
+            OpenUrl);
+        vm.Initialize();
+        new HistoryWindow { DataContext = vm }.Show();
+    }
+
+    private void ShowFromHistory(HistoryEntry entry)
+    {
+        quoteService.Recall(entry);
+        RefreshDisplay(quoteService.LastSentence);
+        SetStatus("已回显历史句子（未重新取句）", true);
+    }
+
+    private void OpenUrl(string url)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        }
+        catch (Exception)
+        {
+            SetStatus("无法打开链接");
+        }
     }
 
     [RelayCommand]
@@ -173,7 +268,6 @@ public partial class MainWindowViewModel(
             UpdateStatusText = $"已是最新版本 {result.LatestVersion}";
             UpdateMenuText = "检查更新";
         }
-        StatusText = UpdateStatusText;
     }
 
     [RelayCommand]
@@ -185,7 +279,7 @@ public partial class MainWindowViewModel(
         }
         catch (Exception)
         {
-            StatusText = "无法打开下载页";
+            SetStatus("无法打开下载页");
         }
     }
 

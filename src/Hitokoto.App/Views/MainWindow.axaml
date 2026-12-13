@@ -2,33 +2,56 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="Hitokoto.App.Views.MainWindow"
         Title="Hitokoto"
-        Width="960" Height="116"
+        Width="960" Height="190"
         SystemDecorations="None"
         Background="Transparent"
         TransparencyLevelHint="Transparent"
         ShowInTaskbar="False"
         CanResize="False"
-        Topmost="True">
-    <Border Background="#66000000" CornerRadius="6" Padding="24,8">
-        <Grid RowDefinitions="*,Auto,Auto">
-            <TextBlock Grid.Row="0"
+        Topmost="True"
+        PointerEntered="OnPointerEntered"
+        PointerExited="OnPointerExited"
+        KeyDown="OnKeyDown">
+    <Border Background="{Binding WidgetBackground}" CornerRadius="6" Padding="24,8">
+        <Grid RowDefinitions="Auto,*,Auto,Auto,Auto">
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                <TextBlock Text="{Binding StatusText}" FontSize="11" Foreground="#88FFFFFF"
+                           VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{Binding CategoryText}" FontSize="11"
+                           Foreground="#88FFFFFF" />
+            </Grid>
+
+            <TextBlock Grid.Row="1" x:Name="SentenceBlock"
                        Text="{Binding SentenceText}"
                        FontSize="{Binding FontSize, FallbackValue=28}"
                        Foreground="White"
+                       Cursor="Hand"
                        TextAlignment="Center"
                        VerticalAlignment="Center"
-                       TextWrapping="Wrap" />
-            <TextBlock Grid.Row="1"
+                       TextWrapping="Wrap"
+                       DoubleTapped="OnSentenceDoubleTapped" />
+
+            <TextBlock Grid.Row="2"
                        Text="{Binding SourceText}"
                        FontSize="16"
                        Foreground="#DDFFFFFF"
                        TextAlignment="Right"
                        Margin="0,0,8,0" />
-            <TextBlock Grid.Row="2"
-                       Text="{Binding StatusText}"
-                       FontSize="11"
-                       Foreground="#88FFFFFF"
-                       TextAlignment="Center" />
+
+            <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8"
+                        HorizontalAlignment="Center" Height="34"
+                        IsVisible="{Binding ShowActions}">
+                <Button Content="换一句" Command="{Binding RefreshCommand}" FontSize="12" />
+                <Button Content="复制" Command="{Binding CopyCommand}" FontSize="12" />
+                <Button Content="收藏 / 取消" Command="{Binding ToggleFavoriteCommand}" FontSize="12" />
+                <Button Content="在官网查看本句" Command="{Binding OpenPermalinkCommand}" FontSize="12" />
+                <Button Content="历史与收藏" Command="{Binding OpenHistoryCommand}" FontSize="12" />
+                <Button Content="设置" Command="{Binding OpenSettingsCommand}" FontSize="12" />
+            </StackPanel>
+
+            <TextBlock Grid.Row="4" Text="双击句子跳转一言官网 · 拖动可移动 · 空格换一句 / C 复制 / F 收藏 / O 官网 / H 历史 / S 设置"
+                       FontSize="10" Foreground="#66FFFFFF" TextAlignment="Center"
+                       IsVisible="{Binding ShowActions}" />
         </Grid>
     </Border>
 </Window>

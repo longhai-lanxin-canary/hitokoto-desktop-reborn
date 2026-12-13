@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using Hitokoto.App.ViewModels;
 
 namespace Hitokoto.App.Views;
 
@@ -8,6 +9,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        // BeginMoveDrag on press is intentional: a frameless widget must always be
+        // draggable. Text interaction therefore uses double-tap, not single click.
         PointerPressed += OnPointerPressed;
     }
 
@@ -17,5 +20,60 @@ public partial class MainWindow : Window
         {
             BeginMoveDrag(e);
         }
+    }
+
+    private void OnPointerEntered(object? sender, PointerEventArgs e)
+    {
+        if (DataContext is MainWindowViewModel vm)
+        {
+            vm.ShowActions = true;
+        }
+    }
+
+    private void OnPointerExited(object? sender, PointerEventArgs e)
+    {
+        if (DataContext is MainWindowViewModel vm)
+        {
+            vm.ShowActions = false;
+        }
+    }
+
+    private void OnSentenceDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        (DataContext as MainWindowViewModel)?.OpenPermalinkCommand.Execute(null);
+    }
+
+    private void OnKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel vm)
+        {
+            return;
+        }
+
+        switch (e.Key)
+        {
+            case Key.Space:
+            case Key.Right:
+                vm.RefreshCommand.Execute(null);
+                break;
+            case Key.C:
+                vm.CopyCommand.Execute(null);
+                break;
+            case Key.F:
+                vm.ToggleFavoriteCommand.Execute(null);
+                break;
+            case Key.O:
+                vm.OpenPermalinkCommand.Execute(null);
+                break;
+            case Key.H:
+                vm.OpenHistoryCommand.Execute(null);
+                break;
+            case Key.S:
+                vm.OpenSettingsCommand.Execute(null);
+                break;
+            default:
+                return;
+        }
+        e.Handled = true;
     }
 }

@@ -10,9 +10,9 @@ public sealed class HistoryStore
     private readonly string _directory;
     private readonly string _file;
 
-    public HistoryStore()
+    public HistoryStore(string? directory = null)
     {
-        _directory = Path.Combine(
+        _directory = directory ?? Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "HitokotoDesktop");
         _file = Path.Combine(_directory, "history.json");

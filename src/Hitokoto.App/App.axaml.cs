@@ -47,10 +47,12 @@ public partial class App : Application
             };
 
             var menu = new NativeMenu();
-            menu.Items.Add(new NativeMenuItem("刷新") { Command = _mainViewModel.RefreshCommand });
+            menu.Items.Add(new NativeMenuItem("换一句") { Command = _mainViewModel.RefreshCommand });
             menu.Items.Add(new NativeMenuItem("复制") { Command = _mainViewModel.CopyCommand });
-            menu.Items.Add(new NativeMenuItem("收藏/取消收藏") { Command = _mainViewModel.ToggleFavoriteCommand });
+            menu.Items.Add(new NativeMenuItem("收藏 / 取消收藏") { Command = _mainViewModel.ToggleFavoriteCommand });
+            menu.Items.Add(new NativeMenuItem("在官网查看本句") { Command = _mainViewModel.OpenPermalinkCommand });
             menu.Items.Add(new NativeMenuItemSeparator());
+            menu.Items.Add(new NativeMenuItem("历史与收藏…") { Command = _mainViewModel.OpenHistoryCommand });
             menu.Items.Add(new NativeMenuItem("设置…") { Command = _mainViewModel.OpenSettingsCommand });
             menu.Items.Add(new NativeMenuItemSeparator());
 

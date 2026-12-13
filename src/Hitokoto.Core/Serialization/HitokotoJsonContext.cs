@@ -7,6 +7,7 @@ namespace Hitokoto.Core.Serialization;
 [JsonSerializable(typeof(Sentence))]
 [JsonSerializable(typeof(AppSettings))]
 [JsonSerializable(typeof(List<HistoryEntry>))]
+[JsonSerializable(typeof(List<string>))]
 public partial class HitokotoJsonContext : JsonSerializerContext
 {
 }

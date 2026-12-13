@@ -9,9 +9,9 @@ public sealed class SettingsStore
     private readonly string _directory;
     private readonly string _file;
 
-    public SettingsStore()
+    public SettingsStore(string? directory = null)
     {
-        _directory = Path.Combine(
+        _directory = directory ?? Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "HitokotoDesktop");
         _file = Path.Combine(_directory, "settings.json");
@@ -26,8 +26,8 @@ public sealed class SettingsStore
                 return new AppSettings();
             }
             var json = File.ReadAllText(_file);
-            return JsonSerializer.Deserialize(json, HitokotoJsonContext.Default.AppSettings)
-                   ?? new AppSettings();
+            return (JsonSerializer.Deserialize(json, HitokotoJsonContext.Default.AppSettings)
+                    ?? new AppSettings()).Normalize();
         }
         catch
         {
