@@ -32,7 +32,7 @@ platform/linux/layer-shell-helper   Wayland background layer 原生伴生进程�
 ## 交互与 API 契约
 
 请求参数、限流、缓存去重、uuid 溯源链接与交互设计的完整说明见
-[`docs/API-对齐与交互方案.md`](docs/API-对齐与交互方案.md)。
+[`docs/api-contract-and-interaction.md`](docs/api-contract-and-interaction.md)。
 
 要点：官方全球线路仅 2 QPS、海外线路有 2 秒缓存、`max_length` 默认为 30 字、
 `c` 支持重复传参、分类 `j`（网易云）已停用、域名强制 HTTPS，
