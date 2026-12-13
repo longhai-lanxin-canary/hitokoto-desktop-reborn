@@ -85,12 +85,13 @@
     </request>
 
     <!-- The original protocol declares interface="xdg_popup" here. We never call
-         get_popup, and naming the interface makes wayland-scanner emit a reference
-         to xdg_popup_interface (only defined by the xdg-shell protocol code).
-         Leaving it untyped keeps this helper self-contained; the request opcode
-         and argument order are unchanged. -->
+         get_popup, and naming that interface makes wayland-scanner emit a reference
+         to xdg_popup_interface, which is only defined by the xdg-shell protocol
+         code. Pointing the arg at wl_surface (provided by libwayland-client) keeps
+         this helper self-contained. The wire signature is still "o", and the
+         request opcode / argument order are unchanged. -->
     <request name="get_popup">
-      <arg name="popup" type="object"/>
+      <arg name="popup" type="object" interface="wl_surface"/>
     </request>
 
     <request name="ack_configure">
