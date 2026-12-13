@@ -302,7 +302,8 @@ static void handle_command(struct state *state, char *line)
 {
     if (strncmp(line, "TEXT ", 5) == 0)
     {
-        snprintf(state->text, sizeof(state->text), "%s", line + 5);
+        snprintf(state->text, sizeof(state->text), "%.*s",
+                 (int)sizeof(state->text) - 1, line + 5);
         draw(state);
     }
     else if (strncmp(line, "FONT ", 5) == 0)

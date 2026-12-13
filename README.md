@@ -13,13 +13,27 @@
 ## 项目结构
 
 ```
-src/Hitokoto.Core       业务领域：模型、API 客户端、缓存、设置、历史
-src/Hitokoto.App        Avalonia UI：主窗口、设置窗口、托盘、平台适配入口
-src/Hitokoto.Platform   三平台桌面层实现（Windows 已实现，macOS/Linux 见说明）
-tests/Hitokoto.Tests    xUnit 单元测试
-.github/workflows       CI 与发布流水线
-platform/linux          GNOME Shell 扩展等平台附属资源
+src/Hitokoto.Core                    业务领域：模型、API 客户端、缓存、设置、历史
+src/Hitokoto.App                    Avalonia UI：主窗口、设置窗口、托盘
+src/Hitokoto.App/Platform           三平台桌面层适配（Win32 / Cocoa-CG / X11+Wayland）
+tests/Hitokoto.Tests                xUnit 单元测试
+.github/workflows                   CI 与发布流水线
+platform/linux/gnome-extension      GNOME Shell 扩展（Mutter 无 layer-shell）
+platform/linux/layer-shell-helper   Wayland background layer 原生伴生进程（C）
 ```
+
+## 桌面层实现状态
+
+| 平台 | 桌面挂件模式实现 | 验证情况 |
+| --- | --- | --- |
+| Windows | Win32 `WorkerW` + `WS_EX_TOOLWINDOW` | 本地编译通过，行为待真机回归 |
+| macOS | `CGWindowLevelForKey(kCGDesktopWindowLevelKey)` + collectionBehavior | CI 编译通过，行为待真机回归 |
+| Linux X11 / XWayland | EWMH `_NET_WM_WINDOW_TYPE_DESKTOP` + `_NET_WM_STATE_BELOW` 等 | CI 编译通过，行为待真机回归 |
+| Linux Wayland (KWin、Sway、Hyprland、niri、COSMIC…) | `zwlr_layer_shell_v1` background layer，独立原生渲染进程 | helper 在 CI 编译验证，行为待真机回归 |
+| Linux GNOME / Mutter | 随包 GNOME Shell 扩展经 D-Bus 维持 below 状态（近似） | 静态检查，行为待真机回归 |
+
+任何后端初始化失败都会自动降级为普通置顶窗口，不会让挂件消失。
+详见 [`platform/linux/README.md`](platform/linux/README.md)。
 
 ## 构建
 
@@ -29,7 +43,16 @@ dotnet test HitokotoDesktop.sln
 dotnet run --project src/Hitokoto.App
 ```
 
-需要 .NET 11 SDK。
+需要 .NET 11 SDK。Linux 的完整桌面挂件模式还需要编译原生伴生进程：
+
+```bash
+sudo apt install cmake pkg-config libwayland-dev libwayland-bin libcairo2-dev libpango1.0-dev
+cmake -S platform/linux/layer-shell-helper -B build/layer-helper -DCMAKE_BUILD_TYPE=Release
+cmake --build build/layer-helper
+cp build/layer-helper/hitokoto-layer-helper <应用目录>/
+```
+
+没有该伴生进程时，Wayland 下会自动使用普通置顶窗口。
 
 ## 许可
 
