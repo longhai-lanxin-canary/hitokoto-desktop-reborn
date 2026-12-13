@@ -1,0 +1,8 @@
+{
+  "name": "Hitokoto Desktop Layer",
+  "description": "Allows Hitokoto Desktop to place its window at the desktop layer on GNOME",
+  "uuid": "hitokoto-desktop-layer@longhai-lanxin-canary.github.com",
+  "shell-version": ["45", "46", "47", "48", "49", "50"],
+  "url": "https://github.com/longhai-lanxin-canary/hitokoto-desktop-reborn",
+  "version": 1
+}
