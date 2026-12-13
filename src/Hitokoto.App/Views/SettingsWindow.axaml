@@ -1,0 +1,38 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Hitokoto.App.Views.SettingsWindow"
+        Title="设置 - Hitokoto"
+        Width="460" Height="520"
+        WindowStartupLocation="CenterScreen">
+    <ScrollViewer>
+        <StackPanel Margin="24" Spacing="14">
+            <TextBlock Text="刷新间隔（秒）" />
+            <NumericUpDown Value="{Binding IntervalSeconds}" Minimum="5" Maximum="3600" Increment="5" />
+
+            <TextBlock Text="一言分类（留空为全部）" />
+            <TextBox Text="{Binding Category}" Watermark="例如 a / b / c" />
+
+            <TextBlock Text="自定义 API 地址" />
+            <TextBox Text="{Binding ApiBaseUrl}" />
+
+            <TextBlock Text="字体大小" />
+            <NumericUpDown Value="{Binding FontSize}" Minimum="12" Maximum="72" Increment="2" />
+
+            <TextBlock Text="不透明度" />
+            <NumericUpDown Value="{Binding Opacity}" Minimum="0.1" Maximum="1" Increment="0.05" FormatString="0.00" />
+
+            <CheckBox Content="桌面挂件模式（关闭则为普通置顶窗口）" IsChecked="{Binding DesktopMode}" />
+            <CheckBox Content="开机自启" IsChecked="{Binding StartWithSystem}" />
+
+            <TextBlock Text="语言" />
+            <ComboBox SelectedItem="{Binding Language}">
+                <ComboBoxItem Content="zh-CN" />
+                <ComboBoxItem Content="en" />
+            </ComboBox>
+
+            <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,16,0,0">
+                <Button Content="保存" Command="{Binding SaveCommand}" Width="100" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</Window>
