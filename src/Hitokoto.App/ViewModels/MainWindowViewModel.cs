@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
@@ -5,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Hitokoto.Core.Abstractions;
 using Hitokoto.Core.Models;
+using Hitokoto.App.Platform;
 using Hitokoto.App.Views;
 using Hitokoto.Core.Services;
 
@@ -12,7 +14,8 @@ namespace Hitokoto.App.ViewModels;
 
 public partial class MainWindowViewModel(
     QuoteService quoteService,
-    IDesktopIntegration desktopIntegration) : ViewModelBase
+    IDesktopIntegration desktopIntegration,
+    UpdateChecker updateChecker) : ViewModelBase
 {
     private DispatcherTimer? _timer;
     private object? _window;
@@ -32,7 +35,14 @@ public partial class MainWindowViewModel(
     [ObservableProperty]
     private int fontSize = quoteService.Settings.FontSize;
 
+    [ObservableProperty]
+    private string updateStatusText = "尚未检查更新";
+
+    [ObservableProperty]
+    private string updateMenuText = "检查更新";
+
     public string ModeLabel => desktopIntegration.DisplayName;
+    public string VersionText => $"版本 {updateChecker.CurrentVersion}";
 
     public void Attach(object window)
     {
@@ -120,11 +130,12 @@ public partial class MainWindowViewModel(
     private void OpenSettings()
     {
         var settings = quoteService.Settings;
-        var vm = new SettingsWindowViewModel(settings);
+        var vm = new SettingsWindowViewModel(settings, VersionText, UpdateStatusText);
         var window = new SettingsWindow { DataContext = vm };
         vm.Saved += updated =>
         {
             quoteService.UpdateSettings(updated);
+            AutoStartService.Apply(updated.StartWithSystem);
             ApplyDesktopMode(updated.DesktopMode
                 ? DesktopMode.DesktopWidget
                 : DesktopMode.AlwaysOnTop);
@@ -134,6 +145,42 @@ public partial class MainWindowViewModel(
             window.Close();
         };
         window.Show();
+    }
+
+    [RelayCommand]
+    private async Task CheckForUpdatesAsync()
+    {
+        UpdateMenuText = "检查更新中…";
+        var result = await updateChecker.CheckAsync();
+        if (result.IsUpdateAvailable)
+        {
+            UpdateStatusText = $"发现新版本 {result.LatestVersion}";
+            UpdateMenuText = $"新版本 {result.LatestVersion}";
+        }
+        else if (result.LatestVersion is null)
+        {
+            UpdateStatusText = "无法检查更新（离线或超时）";
+            UpdateMenuText = "检查更新";
+        }
+        else
+        {
+            UpdateStatusText = $"已是最新版本 {result.LatestVersion}";
+            UpdateMenuText = "检查更新";
+        }
+        StatusText = UpdateStatusText;
+    }
+
+    [RelayCommand]
+    private void OpenReleases()
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(updateChecker.ReleasesUrl) { UseShellExecute = true });
+        }
+        catch (Exception)
+        {
+            StatusText = "无法打开下载页";
+        }
     }
 
     [RelayCommand]

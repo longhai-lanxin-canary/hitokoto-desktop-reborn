@@ -2,7 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="Hitokoto.App.Views.MainWindow"
         Title="Hitokoto"
-        Width="960" Height="96"
+        Width="960" Height="116"
         SystemDecorations="None"
         Background="Transparent"
         TransparencyLevelHint="Transparent"
@@ -10,7 +10,7 @@
         CanResize="False"
         Topmost="True">
     <Border Background="#66000000" CornerRadius="6" Padding="24,8">
-        <Grid RowDefinitions="*,Auto">
+        <Grid RowDefinitions="*,Auto,Auto">
             <TextBlock Grid.Row="0"
                        Text="{Binding SentenceText}"
                        FontSize="{Binding FontSize, FallbackValue=28}"
@@ -24,6 +24,11 @@
                        Foreground="#DDFFFFFF"
                        TextAlignment="Right"
                        Margin="0,0,8,0" />
+            <TextBlock Grid.Row="2"
+                       Text="{Binding StatusText}"
+                       FontSize="11"
+                       Foreground="#88FFFFFF"
+                       TextAlignment="Center" />
         </Grid>
     </Border>
 </Window>

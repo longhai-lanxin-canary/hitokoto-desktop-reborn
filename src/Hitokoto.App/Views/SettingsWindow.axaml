@@ -30,6 +30,15 @@
                 <ComboBoxItem Content="en" />
             </ComboBox>
 
+            <Border Background="#11000000" CornerRadius="4" Padding="12,10" Margin="0,8,0,0">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="{Binding VersionText}" FontSize="12" />
+                    <TextBlock Text="{Binding UpdateStatusText}" FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
+                    <TextBlock Text="更新检查使用 GitHub Releases，可在托盘菜单手动触发或打开下载页"
+                               FontSize="11" Opacity="0.5" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
             <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" Margin="0,16,0,0">
                 <Button Content="保存" Command="{Binding SaveCommand}" Width="100" />
             </StackPanel>

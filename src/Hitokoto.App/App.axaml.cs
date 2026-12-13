@@ -25,11 +25,14 @@ public partial class App : Application
         var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
         var apiClient = new HitokotoApiClient(httpClient);
         var quoteService = new QuoteService(apiClient, new SettingsStore(), new HistoryStore());
+        var updateChecker = new UpdateChecker(httpClient);
         var desktopIntegration = DesktopIntegrationFactory.Create();
+
+        AutoStartService.Apply(quoteService.Settings.StartWithSystem);
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime lifetime)
         {
-            _mainViewModel = new MainWindowViewModel(quoteService, desktopIntegration);
+            _mainViewModel = new MainWindowViewModel(quoteService, desktopIntegration, updateChecker);
             var mainWindow = new MainWindow { DataContext = _mainViewModel };
             lifetime.MainWindow = mainWindow;
             _mainViewModel.Attach(mainWindow);
@@ -46,10 +49,21 @@ public partial class App : Application
             menu.Items.Add(new NativeMenuItem("收藏/取消收藏") { Command = _mainViewModel.ToggleFavoriteCommand });
             menu.Items.Add(new NativeMenuItemSeparator());
             menu.Items.Add(new NativeMenuItem("设置…") { Command = _mainViewModel.OpenSettingsCommand });
+            menu.Items.Add(new NativeMenuItemSeparator());
+
+            var updateItem = new NativeMenuItem { Command = _mainViewModel.CheckForUpdatesCommand };
+            updateItem.Bind(NativeMenuItem.HeaderProperty,
+                new Avalonia.Data.Binding(nameof(MainWindowViewModel.UpdateMenuText)));
+            menu.Items.Add(updateItem);
+            menu.Items.Add(new NativeMenuItem("打开下载页") { Command = _mainViewModel.OpenReleasesCommand });
+            menu.Items.Add(new NativeMenuItemSeparator());
             menu.Items.Add(new NativeMenuItem("退出") { Command = _mainViewModel.ExitCommand });
             _trayIcon.Menu = menu;
             _trayIcon.Command = _mainViewModel.OpenSettingsCommand;
             _trayIcon.IsVisible = true;
+
+            // One silent check at startup; failures never surface as errors.
+            _ = _mainViewModel.CheckForUpdatesCommand.ExecuteAsync(null);
 
             lifetime.Exit += (_, _) =>
             {

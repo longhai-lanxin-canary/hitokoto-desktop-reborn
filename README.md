@@ -9,6 +9,9 @@
 - 桌面挂件模式（默认）/ 普通置顶模式可切换
 - 历史记录与收藏，设置持久化
 - 可配置刷新间隔、字体大小、透明度、开机自启、自定义 API
+- 开机自启三平台落地：Windows 注册表 `Run`、Linux XDG `autostart`、macOS LaunchAgent
+- 轻量更新检查：跟随 GitHub Releases `/releases/latest` 重定向读取 tag，不走 REST API、
+  不需要服务器，也不内嵌 token；发现新版本后在托盘提示并打开下载页（手动升级）
 
 ## 项目结构
 

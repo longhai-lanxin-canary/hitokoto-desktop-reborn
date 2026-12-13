@@ -4,9 +4,15 @@ using Hitokoto.Core.Models;
 
 namespace Hitokoto.App.ViewModels;
 
-public partial class SettingsWindowViewModel(AppSettings current) : ViewModelBase
+public partial class SettingsWindowViewModel(
+    AppSettings current,
+    string versionText = "版本未知",
+    string updateStatusText = "尚未检查更新") : ViewModelBase
 {
     public event Action<AppSettings>? Saved;
+
+    public string VersionText { get; } = versionText;
+    public string UpdateStatusText { get; } = updateStatusText;
 
     [ObservableProperty]
     private int intervalSeconds = current.IntervalSeconds;
@@ -44,7 +50,9 @@ public partial class SettingsWindowViewModel(AppSettings current) : ViewModelBas
             Opacity = Math.Clamp(Opacity, 0.1, 1.0),
             DesktopMode = DesktopMode,
             StartWithSystem = StartWithSystem,
-            Language = Language
+            Language = Language,
+            WindowWidth = current.WindowWidth,
+            WindowHeight = current.WindowHeight
         });
     }
 }
