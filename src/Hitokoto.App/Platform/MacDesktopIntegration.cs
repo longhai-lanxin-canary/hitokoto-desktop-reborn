@@ -5,13 +5,24 @@ using Hitokoto.Core.Abstractions;
 namespace Hitokoto.App.Platform;
 
 /// <summary>
-/// macOS 桌面层：将 NSWindow 放到 kCGDesktopWindowLevel，并设置
-/// CanJoinAllSpaces | Stationary | IgnoresCycle，避免在 Space 切换与 App 切换中出现。
-/// 需要在真实 macOS 上验证 level 的 ±1 微调（是否位于桌面图标上方/下方）。
+/// macOS desktop layer: put the NSWindow at the desktop window level (queried from
+/// CoreGraphics instead of hard-coded) and give it a desktop-widget collection
+/// behaviour so it survives Space switches and stays out of Cmd-Tab / window cycling.
+/// The level offset (+1) keeps the sentence above the wallpaper but below desktop
+/// icons; adjust to -1 if a future macOS changes icon ordering.
 /// </summary>
 public sealed class MacDesktopIntegration : IDesktopIntegration
 {
-    private const long NSWindowDesktopLevel = 24;
+    private const int CGDesktopWindowLevelKey = 2;
+    private const long NSNormalWindowLevel = 0;
+    private const ulong CanJoinAllSpaces = 1UL << 0;
+    private const ulong Transient = 1UL << 2;
+    private const ulong Stationary = 1UL << 4;
+    private const ulong IgnoresCycle = 1UL << 6;
+
+    private const string ObjC = "/usr/lib/libobjc.A.dylib";
+    private const string CoreGraphics =
+        "/System/Library/Frameworks/CoreGraphics.framework/Versions/A/CoreGraphics";
 
     public string DisplayName => "macOS 桌面挂件";
     public bool IsSupported => OperatingSystem.IsMacOS();
@@ -29,16 +40,38 @@ public sealed class MacDesktopIntegration : IDesktopIntegration
             return;
         }
 
-        var selector = sel_registerName(mode == DesktopMode.DesktopWidget ? "setLevel:" : "setLevel:");
-        var level = mode == DesktopMode.DesktopWidget ? NSWindowDesktopLevel : 20L;
-        objc_msgSend(handle, selector, new IntPtr(level));
-
-        window.Topmost = mode == DesktopMode.AlwaysOnTop;
+        try
+        {
+            if (mode == DesktopMode.DesktopWidget)
+            {
+                var desktopLevel = (long)CGWindowLevelForKey(CGDesktopWindowLevelKey) + 1;
+                objc_msgSend_long(handle, sel_registerName("setLevel:"), desktopLevel);
+                objc_msgSend_ulong(handle, sel_registerName("setCollectionBehavior:"),
+                    CanJoinAllSpaces | Transient | Stationary | IgnoresCycle);
+                window.Topmost = false;
+            }
+            else
+            {
+                objc_msgSend_long(handle, sel_registerName("setLevel:"), NSNormalWindowLevel);
+                window.Topmost = true;
+            }
+        }
+        catch (Exception)
+        {
+            // Native interop is best-effort; Avalonia's own Topmost remains the fallback.
+            window.Topmost = mode == DesktopMode.AlwaysOnTop;
+        }
     }
 
-    [DllImport("/usr/lib/libobjc.A.dylib")]
+    [DllImport(CoreGraphics)]
+    private static extern int CGWindowLevelForKey(int key);
+
+    [DllImport(ObjC)]
     private static extern IntPtr sel_registerName(string name);
 
-    [DllImport("/usr/lib/libobjc.A.dylib")]
-    private static extern IntPtr objc_msgSend(IntPtr receiver, IntPtr selector, IntPtr value);
+    [DllImport(ObjC, EntryPoint = "objc_msgSend")]
+    private static extern void objc_msgSend_long(IntPtr receiver, IntPtr selector, long value);
+
+    [DllImport(ObjC, EntryPoint = "objc_msgSend")]
+    private static extern void objc_msgSend_ulong(IntPtr receiver, IntPtr selector, ulong value);
 }

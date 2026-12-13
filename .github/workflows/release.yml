@@ -25,7 +25,35 @@ jobs:
         with:
           dotnet-version: 11.0.x
       - run: dotnet publish src/Hitokoto.App/Hitokoto.App.csproj -c Release -r ${{ matrix.rid }} --self-contained false -o artifacts/${{ matrix.rid }}
+      - name: Bundle Linux desktop-layer assets
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake pkg-config libwayland-dev libwayland-bin libcairo2-dev libpango1.0-dev
+          cmake -S platform/linux/layer-shell-helper -B build/layer-helper -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/layer-helper --parallel
+          cp build/layer-helper/hitokoto-layer-helper artifacts/${{ matrix.rid }}/
+          cp -r platform/linux/gnome-extension artifacts/${{ matrix.rid }}/
+          cp platform/linux/README.md artifacts/${{ matrix.rid }}/LINUX-DESKTOP-LAYER.md
       - uses: actions/upload-artifact@v4
         with:
           name: hitokoto-${{ matrix.rid }}
           path: artifacts/${{ matrix.rid }}
+
+  github-release:
+    needs: publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+      - name: Package artifacts
+        run: |
+          cd dist
+          for d in hitokoto-*; do zip -rq "$d.zip" "$d"; done
+          ls -lh *.zip
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "${GITHUB_REF_NAME}" dist/*.zip --generate-notes --title "${GITHUB_REF_NAME}"

@@ -71,6 +71,20 @@ public partial class MainWindowViewModel(
             ? string.Empty
             : $"—— {sentence.DisplaySource}";
         IsFavorite = quoteService.IsFavorite();
+        PushContent();
+    }
+
+    private void PushContent()
+    {
+        var window = _window as Window;
+        var settings = quoteService.Settings;
+        desktopIntegration.SetContent(
+            SentenceText,
+            quoteService.LastSentence.DisplaySource,
+            settings.FontSize,
+            settings.Opacity,
+            (int)(window?.Width ?? settings.WindowWidth),
+            (int)(window?.Height ?? settings.WindowHeight));
     }
 
     [RelayCommand]
@@ -115,6 +129,7 @@ public partial class MainWindowViewModel(
                 ? DesktopMode.DesktopWidget
                 : DesktopMode.AlwaysOnTop);
             FontSize = updated.FontSize;
+            PushContent();
             StartTimer();
             window.Close();
         };

@@ -22,3 +22,20 @@ jobs:
       - run: dotnet restore HitokotoDesktop.sln
       - run: dotnet build HitokotoDesktop.sln --configuration Release --no-restore
       - run: dotnet test HitokotoDesktop.sln --configuration Release --no-build
+
+  native-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install native dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake pkg-config libwayland-dev libwayland-bin libcairo2-dev libpango1.0-dev
+      - name: Build layer-shell helper
+        run: |
+          cmake -S platform/linux/layer-shell-helper -B build/layer-helper -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/layer-helper --parallel
+      - name: Verify helper binary
+        run: |
+          test -x build/layer-helper/hitokoto-layer-helper
+          ldd build/layer-helper/hitokoto-layer-helper | grep -E 'wayland-client|pangocairo|cairo'

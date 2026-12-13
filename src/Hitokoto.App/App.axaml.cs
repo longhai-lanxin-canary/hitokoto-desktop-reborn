@@ -51,7 +51,11 @@ public partial class App : Application
             _trayIcon.Command = _mainViewModel.OpenSettingsCommand;
             _trayIcon.IsVisible = true;
 
-            lifetime.Exit += (_, _) => _trayIcon.Dispose();
+            lifetime.Exit += (_, _) =>
+            {
+                (desktopIntegration as IDisposable)?.Dispose();
+                _trayIcon.Dispose();
+            };
         }
 
         base.OnFrameworkInitializationCompleted();
