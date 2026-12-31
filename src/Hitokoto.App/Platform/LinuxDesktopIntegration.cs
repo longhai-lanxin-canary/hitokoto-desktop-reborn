@@ -48,7 +48,7 @@ public sealed class LinuxDesktopIntegration : IDesktopIntegration, IDisposable
             _xid = (ulong)handle.ToInt64();
         }
 
-        if (mode == DesktopMode.AlwaysOnTop)
+        if (mode != DesktopMode.DesktopWidget)
         {
             StopHelper();
             UnregisterGnome();

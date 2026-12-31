@@ -21,6 +21,9 @@ public partial class MainWindowViewModel(
     private DispatcherTimer? _timer;
     private DispatcherTimer? _statusTimer;
     private object? _window;
+    private WidgetPlacement? _placement;
+    private bool _micaActive;
+    private bool _darkTheme;
 
     [ObservableProperty]
     private string sentenceText = string.Empty;
@@ -39,20 +42,75 @@ public partial class MainWindowViewModel(
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(WidgetBackground))]
+    [NotifyPropertyChangedFor(nameof(ShowActionsBar))]
     private bool showActions;
 
     /// <summary>
-    /// The opacity setting now actually drives the widget background; hovering
-    /// deepens it so the action bar stays legible over busy wallpapers/windows.
+    /// Hanging mode paints a translucent card; dock mode lets the native Mica
+    /// backdrop show through, with an opaque fallback where Mica is unavailable.
     /// </summary>
     public IBrush WidgetBackground
     {
         get
         {
+            if (IsDockMode)
+            {
+                return _micaActive
+                    ? Brushes.Transparent
+                    : new SolidColorBrush(_darkTheme
+                        ? Color.FromArgb(232, 28, 32, 42)
+                        : Color.FromArgb(232, 244, 247, 252));
+            }
             var alpha = (int)(quoteService.Settings.Opacity * 160) + (ShowActions ? 0x60 : 0);
             return new SolidColorBrush(Color.FromArgb((byte)Math.Min(255, alpha), 0, 0, 0));
         }
     }
+
+    public bool IsDockMode => quoteService.Settings.Mode == DesktopMode.TopDock;
+    public bool IsHanging => !IsDockMode;
+
+    // A native-looking dock bar stays one compact line: no hover button row and
+    // no secondary source/hint lines that would overflow its fixed height.
+    public bool ShowActionsBar => ShowActions && !IsDockMode;
+    public bool ShowSourceLine => !IsDockMode;
+    public CornerRadius CardCornerRadius => IsDockMode ? new CornerRadius(0) : new CornerRadius(10);
+
+    /// <summary>
+    /// The dock reserves a fixed-height strip like the taskbar, so its own layout
+    /// is one trimmed line: status | sentence | author, with no growing rows.
+    /// </summary>
+    public Thickness DockPadding => new(20, 3);
+
+    /// <summary>
+    /// A 1px rectangular outline turns the Mica strip into a taskbar-like bar
+    /// with a hard edge: the bottom line is the divider against other windows.
+    /// </summary>
+    public Thickness DockBorderThickness => new(1);
+
+    public IBrush DockBorderBrush => new SolidColorBrush(_darkTheme
+        ? Color.FromArgb(0x99, 0x8C, 0x98, 0xAD)
+        : Color.FromArgb(0x99, 0x6B, 0x76, 0x8A));
+
+    public IReadOnlyList<WindowTransparencyLevel> RequestedTransparency =>
+        IsDockMode && SystemBackdrop.IsSupported
+            ? [WindowTransparencyLevel.Mica, WindowTransparencyLevel.AcrylicBlur, WindowTransparencyLevel.Transparent]
+            : [WindowTransparencyLevel.Transparent];
+
+    public FontFamily SentenceFontFamily => FontCatalog.Find(quoteService.Settings).Family;
+
+    public IBrush SentenceForeground => IsDockMode
+        ? new SolidColorBrush(_darkTheme ? Color.FromRgb(0xF5, 0xF7, 0xFB) : Color.FromRgb(0x14, 0x18, 0x21))
+        : Brushes.White;
+
+    public IBrush SubtleForeground => IsDockMode
+        ? new SolidColorBrush(_darkTheme ? Color.FromRgb(0xC6, 0xCD, 0xD8) : Color.FromRgb(0x45, 0x4D, 0x5C))
+        : new SolidColorBrush(Color.FromArgb(0xCC, 0xFF, 0xFF, 0xFF));
+
+    public IBrush HintForeground => IsDockMode
+        ? SubtleForeground
+        : new SolidColorBrush(Color.FromArgb(0x99, 0xFF, 0xFF, 0xFF));
+
+    public IBrush ActionButtonForeground => IsDockMode ? SentenceForeground : Brushes.White;
 
     [ObservableProperty]
     private int fontSize = quoteService.Settings.FontSize;
@@ -75,22 +133,55 @@ public partial class MainWindowViewModel(
     }
 
     /// <summary>
-    /// Applies the saved desktop mode once the native window handle exists.
-    /// Must be called after the window is opened, not during app initialization.
+    /// The platform handle (HWND / XID / NSWindow) and the screen list are only
+    /// reliable once the window is opened; placement, desktop layer and Mica all
+    /// have to be applied here.
     /// </summary>
-    public void ApplySavedDesktopMode() =>
-        ApplyDesktopMode(quoteService.Settings.DesktopMode
-            ? DesktopMode.DesktopWidget
-            : DesktopMode.AlwaysOnTop);
+    public void OnWindowOpened()
+    {
+        if (_window is Window window)
+        {
+            _placement = new WidgetPlacement(window);
+        }
+        ApplyDisplayMode(quoteService.Settings.Mode);
+        _placement?.ClampToWorkArea();
+    }
 
-    public void ApplyDesktopMode(DesktopMode mode)
+    public void ApplyDisplayMode(DesktopMode mode)
     {
         if (_window is null)
         {
             return;
         }
         desktopIntegration.Apply(_window, mode);
+        quoteService.Settings.Mode = mode;
         quoteService.Settings.DesktopMode = mode == DesktopMode.DesktopWidget;
+        _darkTheme = DetectDarkTheme();
+        _micaActive = SystemBackdrop.Apply(_window, mode == DesktopMode.TopDock, _darkTheme);
+        _placement?.SetMode(mode);
+        RefreshDisplay(quoteService.LastSentence);
+        NotifyVisualChanges();
+    }
+
+    /// <summary>Release the shell work-area reservation before the process exits.</summary>
+    public void Shutdown() => _placement?.Dispose();
+
+    private static bool DetectDarkTheme() => !SystemBackdrop.IsSystemLightTheme();
+
+    private void NotifyVisualChanges()
+    {
+        foreach (var name in new[]
+        {
+            nameof(IsDockMode), nameof(IsHanging), nameof(ShowActionsBar),
+            nameof(ShowSourceLine), nameof(CardCornerRadius), nameof(DockBorderBrush),
+            nameof(RequestedTransparency), nameof(WidgetBackground),
+            nameof(SentenceForeground), nameof(SubtleForeground),
+            nameof(HintForeground), nameof(ActionButtonForeground),
+            nameof(SentenceFontFamily)
+        })
+        {
+            OnPropertyChanged(name);
+        }
     }
 
     private void StartTimer()
@@ -126,12 +217,14 @@ public partial class MainWindowViewModel(
             ? string.Empty
             : $"—— {sentence.DisplaySource}";
         CategoryText = string.IsNullOrWhiteSpace(sentence.Type) ? string.Empty : sentence.CategoryName;
-        // max_length can now return sentences far longer than the API's 30-char
-        // default. Shrink the font for long text so it wraps instead of clipping.
+        // max_length can return sentences far longer than the API's 30-char default.
+        // Shrink the font for long text, then let placement resize + clamp the card.
         var length = sentence.Text.Length;
-        FontSize = length > 90 ? 18 : length > 55 ? 22 : quoteService.Settings.FontSize;
+        var baseSize = length > 90 ? 18 : length > 55 ? 22 : quoteService.Settings.FontSize;
+        FontSize = IsDockMode ? Math.Min(baseSize, 22) : baseSize;
         IsFavorite = quoteService.IsFavorite();
         PushContent();
+        _placement?.ApplyForContent(length, FontSize);
     }
 
     private void PushContent()
@@ -199,17 +292,14 @@ public partial class MainWindowViewModel(
     private void OpenSettings()
     {
         var settings = quoteService.Settings;
-        var vm = new SettingsWindowViewModel(settings, VersionText, UpdateStatusText);
+        var vm = new SettingsWindowViewModel(settings, VersionText, UpdateStatusText).Init();
         var window = new SettingsWindow { DataContext = vm };
         vm.Saved += updated =>
         {
             quoteService.UpdateSettings(updated);
             AutoStartService.Apply(updated.StartWithSystem);
-            ApplyDesktopMode(updated.DesktopMode
-                ? DesktopMode.DesktopWidget
-                : DesktopMode.AlwaysOnTop);
-            RefreshDisplay(quoteService.LastSentence);
-            OnPropertyChanged(nameof(WidgetBackground));
+            ApplyDisplayMode(updated.Mode);
+            _placement?.ClampToWorkArea();
             StartTimer();
             window.Close();
             _ = RefreshAsync();

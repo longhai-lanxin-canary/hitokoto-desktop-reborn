@@ -2,56 +2,122 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="Hitokoto.App.Views.MainWindow"
         Title="Hitokoto"
-        Width="960" Height="190"
+        Width="760" Height="170"
         SystemDecorations="None"
         Background="Transparent"
-        TransparencyLevelHint="Transparent"
+        TransparencyLevelHint="{Binding RequestedTransparency}"
         ShowInTaskbar="False"
         CanResize="False"
         Topmost="True"
         PointerEntered="OnPointerEntered"
         PointerExited="OnPointerExited"
         KeyDown="OnKeyDown">
-    <Border Background="{Binding WidgetBackground}" CornerRadius="6" Padding="24,8">
-        <Grid RowDefinitions="Auto,*,Auto,Auto,Auto">
-            <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
-                <TextBlock Text="{Binding StatusText}" FontSize="11" Foreground="#88FFFFFF"
-                           VerticalAlignment="Center" />
-                <TextBlock Grid.Column="1" Text="{Binding CategoryText}" FontSize="11"
-                           Foreground="#88FFFFFF" />
+    <Grid>
+        <!-- Soft drop shadow separates the frameless card from the wallpaper. -->
+        <Border Background="#33000000" CornerRadius="10" Margin="3,5,0,0"
+                IsVisible="{Binding IsHanging}" />
+
+        <Border Background="{Binding WidgetBackground}"
+                CornerRadius="0"
+                BorderBrush="{Binding DockBorderBrush}"
+                BorderThickness="{Binding DockBorderThickness}"
+                Padding="{Binding DockPadding}"
+                IsVisible="{Binding IsDockMode}">
+
+            <!-- Top dock: a taskbar-like single line, status | sentence | author.
+                 The reserved strip has a fixed height, so everything trims to one
+                 line and hovering shows the full text in a tooltip. -->
+            <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10"
+                            Margin="0,0,18,0" MaxWidth="180">
+                    <TextBlock Text="{Binding StatusText}" FontSize="11"
+                               Foreground="{Binding SubtleForeground}" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding CategoryText}" FontSize="11"
+                               Foreground="{Binding SubtleForeground}" VerticalAlignment="Center" />
+                </StackPanel>
+
+                <TextBlock Grid.Column="1" x:Name="DockSentenceBlock"
+                           Text="{Binding SentenceText}"
+                           FontSize="{Binding FontSize, FallbackValue=22}"
+                           FontFamily="{Binding SentenceFontFamily}"
+                           Foreground="{Binding SentenceForeground}"
+                           Cursor="Hand"
+                           TextAlignment="Center"
+                           VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"
+                           ToolTip.Tip="{Binding SentenceText}"
+                           DoubleTapped="OnSentenceDoubleTapped" />
+
+                <TextBlock Grid.Column="2" Text="{Binding SourceText}"
+                           FontSize="12" MaxWidth="320" Margin="18,0,0,0"
+                           Foreground="{Binding SubtleForeground}"
+                           TextAlignment="Right" VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"
+                           ToolTip.Tip="{Binding SourceText}" />
             </Grid>
+        </Border>
 
-            <TextBlock Grid.Row="1" x:Name="SentenceBlock"
-                       Text="{Binding SentenceText}"
-                       FontSize="{Binding FontSize, FallbackValue=28}"
-                       Foreground="White"
-                       Cursor="Hand"
-                       TextAlignment="Center"
-                       VerticalAlignment="Center"
-                       TextWrapping="Wrap"
-                       DoubleTapped="OnSentenceDoubleTapped" />
+        <!-- Floating card: multi-line sentence, source line and a hover action bar. -->
+        <Border Background="{Binding WidgetBackground}"
+                CornerRadius="{Binding CardCornerRadius}"
+                Padding="24,10"
+                IsVisible="{Binding IsHanging}">
+            <Grid RowDefinitions="Auto,*,Auto,Auto,Auto">
+                <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{Binding StatusText}" FontSize="11"
+                               Foreground="{Binding SubtleForeground}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding CategoryText}" FontSize="11"
+                               Foreground="{Binding SubtleForeground}" />
+                </Grid>
 
-            <TextBlock Grid.Row="2"
-                       Text="{Binding SourceText}"
-                       FontSize="16"
-                       Foreground="#DDFFFFFF"
-                       TextAlignment="Right"
-                       Margin="0,0,8,0" />
+                <TextBlock Grid.Row="1" x:Name="SentenceBlock"
+                           Text="{Binding SentenceText}"
+                           FontSize="{Binding FontSize, FallbackValue=28}"
+                           FontFamily="{Binding SentenceFontFamily}"
+                           Foreground="{Binding SentenceForeground}"
+                           Cursor="Hand"
+                           TextAlignment="Center"
+                           VerticalAlignment="Center"
+                           TextWrapping="Wrap"
+                           DoubleTapped="OnSentenceDoubleTapped" />
 
-            <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8"
-                        HorizontalAlignment="Center" Height="34"
-                        IsVisible="{Binding ShowActions}">
-                <Button Content="换一句" Command="{Binding RefreshCommand}" FontSize="12" />
-                <Button Content="复制" Command="{Binding CopyCommand}" FontSize="12" />
-                <Button Content="收藏 / 取消" Command="{Binding ToggleFavoriteCommand}" FontSize="12" />
-                <Button Content="在官网查看本句" Command="{Binding OpenPermalinkCommand}" FontSize="12" />
-                <Button Content="历史与收藏" Command="{Binding OpenHistoryCommand}" FontSize="12" />
-                <Button Content="设置" Command="{Binding OpenSettingsCommand}" FontSize="12" />
-            </StackPanel>
+                <TextBlock Grid.Row="2"
+                           Text="{Binding SourceText}"
+                           FontSize="14"
+                           Foreground="{Binding SubtleForeground}"
+                           TextAlignment="Right"
+                           Margin="0,0,8,0"
+                           IsVisible="{Binding ShowSourceLine}" />
 
-            <TextBlock Grid.Row="4" Text="双击句子跳转一言官网 · 拖动可移动 · 空格换一句 / C 复制 / F 收藏 / O 官网 / H 历史 / S 设置"
-                       FontSize="10" Foreground="#66FFFFFF" TextAlignment="Center"
-                       IsVisible="{Binding ShowActions}" />
-        </Grid>
-    </Border>
+                <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8"
+                            HorizontalAlignment="Center" Height="34"
+                            IsVisible="{Binding ShowActionsBar}">
+                    <Button Content="换一句" Command="{Binding RefreshCommand}" FontSize="12"
+                            Foreground="{Binding ActionButtonForeground}" Background="#33FFFFFF"
+                            BorderBrush="#66FFFFFF" CornerRadius="4" Padding="10,4" />
+                    <Button Content="复制" Command="{Binding CopyCommand}" FontSize="12"
+                            Foreground="{Binding ActionButtonForeground}" Background="#33FFFFFF"
+                            BorderBrush="#66FFFFFF" CornerRadius="4" Padding="10,4" />
+                    <Button Content="收藏 / 取消" Command="{Binding ToggleFavoriteCommand}" FontSize="12"
+                            Foreground="{Binding ActionButtonForeground}" Background="#33FFFFFF"
+                            BorderBrush="#66FFFFFF" CornerRadius="4" Padding="10,4" />
+                    <Button Content="在官网查看本句" Command="{Binding OpenPermalinkCommand}" FontSize="12"
+                            Foreground="{Binding ActionButtonForeground}" Background="#33FFFFFF"
+                            BorderBrush="#66FFFFFF" CornerRadius="4" Padding="10,4" />
+                    <Button Content="历史与收藏" Command="{Binding OpenHistoryCommand}" FontSize="12"
+                            Foreground="{Binding ActionButtonForeground}" Background="#33FFFFFF"
+                            BorderBrush="#66FFFFFF" CornerRadius="4" Padding="10,4" />
+                    <Button Content="设置" Command="{Binding OpenSettingsCommand}" FontSize="12"
+                            Foreground="{Binding ActionButtonForeground}" Background="#33FFFFFF"
+                            BorderBrush="#66FFFFFF" CornerRadius="4" Padding="10,4" />
+                </StackPanel>
+
+                <TextBlock Grid.Row="4"
+                           Text="双击句子跳转一言官网 · 拖动可移动 · 空格换一句 / C 复制 / F 收藏 / O 官网 / H 历史 / S 设置"
+                           FontSize="10" Foreground="{Binding HintForeground}" TextAlignment="Center"
+                           IsVisible="{Binding ShowActionsBar}" />
+            </Grid>
+        </Border>
+    </Grid>
 </Window>

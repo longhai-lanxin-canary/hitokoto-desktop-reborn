@@ -1,3 +1,5 @@
+using DisplayModeEnum = Hitokoto.Core.Abstractions.DesktopMode;
+
 namespace Hitokoto.Core.Models;
 
 public sealed class AppSettings
@@ -23,7 +25,16 @@ public sealed class AppSettings
     public string ApiBaseUrl { get; set; } = SentenceCategories.GlobalEndpoint;
 
     public int FontSize { get; set; } = 28;
+
+    /// <summary>Empty means the app default (Inter + system fallback).</summary>
+    public string FontFamilyName { get; set; } = string.Empty;
+
     public double Opacity { get; set; } = 0.85;
+
+    /// <summary>0 = desktop widget, 1 = top dock, 2 = always on top.</summary>
+    public DisplayModeEnum Mode { get; set; } = DisplayModeEnum.DesktopWidget;
+
+    /// <summary>Legacy boolean (pre-0.2.1). Kept in sync with Mode by Normalize().</summary>
     public bool DesktopMode { get; set; } = true;
     public bool StartWithSystem { get; set; }
     public string Language { get; set; } = "zh-CN";
@@ -40,6 +51,18 @@ public sealed class AppSettings
         FontSize = Math.Clamp(FontSize, 12, 72);
         Opacity = Math.Clamp(Opacity, 0.1, 1.0);
         ApiLine = Math.Clamp(ApiLine, 0, 2);
+
+        var name = FontFamilyName ?? string.Empty;
+        FontFamilyName = name.Length <= 160 && !name.Any(char.IsControl) ? name.Trim() : string.Empty;
+
+        // Old settings files only had the boolean. A missing Mode defaults to
+        // DesktopWidget, so bootstrap from the legacy flag before keeping them in sync.
+        if (Mode == DisplayModeEnum.DesktopWidget && !DesktopMode)
+        {
+            Mode = DisplayModeEnum.AlwaysOnTop;
+        }
+        Mode = (DisplayModeEnum)Math.Clamp((int)Mode, 0, Enum.GetValues<DisplayModeEnum>().Length - 1);
+        DesktopMode = Mode == DisplayModeEnum.DesktopWidget;
 
         if (ApiLine != 2)
         {

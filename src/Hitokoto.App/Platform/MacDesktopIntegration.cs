@@ -59,7 +59,7 @@ public sealed class MacDesktopIntegration : IDesktopIntegration
         catch (Exception)
         {
             // Native interop is best-effort; Avalonia's own Topmost remains the fallback.
-            window.Topmost = mode == DesktopMode.AlwaysOnTop;
+            window.Topmost = mode != DesktopMode.DesktopWidget;
         }
     }
 

@@ -36,9 +36,10 @@ public partial class App : Application
             var mainWindow = new MainWindow { DataContext = _mainViewModel };
             lifetime.MainWindow = mainWindow;
             _mainViewModel.Attach(mainWindow);
-            // The platform handle (HWND / XID / NSWindow) only exists once the
-            // window is opened; desktop-layer integration depends on it.
-            mainWindow.Opened += (_, _) => _mainViewModel.ApplySavedDesktopMode();
+            // The platform handle (HWND / XID / NSWindow) and the screen list only
+            // exist once the window is opened; desktop layer, placement and Mica
+            // all depend on it.
+            mainWindow.Opened += (_, _) => _mainViewModel.OnWindowOpened();
 
             _trayIcon = new TrayIcon
             {
@@ -77,6 +78,7 @@ public partial class App : Application
 
             lifetime.Exit += (_, _) =>
             {
+                _mainViewModel.Shutdown();
                 (desktopIntegration as IDisposable)?.Dispose();
                 _trayIcon.Dispose();
             };

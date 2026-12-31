@@ -16,6 +16,12 @@ public partial class MainWindow : Window
 
     private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
     {
+        // A taskbar-like dock is pinned to the screen edge; only the floating
+        // card and the normal window can be dragged.
+        if (DataContext is MainWindowViewModel { IsDockMode: true })
+        {
+            return;
+        }
         if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
         {
             BeginMoveDrag(e);

@@ -11,7 +11,7 @@ public sealed class NoopDesktopIntegration : IDesktopIntegration
     {
         if (window is Avalonia.Controls.Window w)
         {
-            w.Topmost = mode == DesktopMode.AlwaysOnTop;
+            w.Topmost = mode != DesktopMode.DesktopWidget;
         }
     }
 }

@@ -29,6 +29,8 @@ public sealed class WindowsDesktopIntegration : IDesktopIntegration
         }
 
         var style = GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64();
+        // TopDock is a normal (topmost) window with a system backdrop; only
+        // DesktopWidget gets reparented into the wallpaper layer.
         if (mode == DesktopMode.DesktopWidget)
         {
             _workerW = FindWorkerW();
@@ -42,7 +44,9 @@ public sealed class WindowsDesktopIntegration : IDesktopIntegration
         else
         {
             SetParent(hwnd, IntPtr.Zero);
-            SetWindowLongPtr(hwnd, GWL_EXSTYLE, new IntPtr(style & ~WS_EX_TOOLWINDOW));
+            // Keep WS_EX_TOOLWINDOW (declared by ShowInTaskbar=False): an appbar
+            // must not show up in the taskbar / Alt-Tab list as a normal app.
+            SetWindowLongPtr(hwnd, GWL_EXSTYLE, new IntPtr(style | WS_EX_TOOLWINDOW));
             window.Topmost = true;
         }
     }
