@@ -89,8 +89,12 @@ public sealed class QuoteService
                 var wait = _nextAllowedAt - now;
                 var seconds = Math.Max(1, (int)Math.Ceiling(wait.TotalSeconds));
                 var message = _throttleReason == "backoff"
-                    ? $"网络异常，{seconds} 秒后重试（显示缓存）"
-                    : $"请求过于频繁，{seconds} 秒后可刷新";
+                    ? Localization.Language.Pick(
+                        $"网络异常，{seconds} 秒后重试（显示缓存）",
+                        $"Network error, retrying in {seconds}s (showing cache)")
+                    : Localization.Language.Pick(
+                        $"请求过于频繁，{seconds} 秒后可刷新",
+                        $"Too many requests, refresh in {seconds}s");
                 return new RefreshResult(RefreshOutcome.Throttled, LastSentence, message, wait);
             }
 
@@ -106,11 +110,13 @@ public sealed class QuoteService
                     LastSentence = sentence;
                     SaveCache(sentence);
                     _historyStore.Add(sentence);
-                    return new RefreshResult(RefreshOutcome.Updated, sentence, "已更新");
+                    return new RefreshResult(RefreshOutcome.Updated, sentence,
+                        Localization.Language.Pick("已更新", "Updated"));
                 }
 
                 LastSentence = sentence;
-                return new RefreshResult(RefreshOutcome.Duplicate, sentence, "线路缓存：本句与上一句相同");
+                return new RefreshResult(RefreshOutcome.Duplicate, sentence,
+                    Localization.Language.Pick("线路缓存：本句与上一句相同", "Line cache: same quote as before"));
             }
             catch (OperationCanceledException)
             {
@@ -126,7 +132,9 @@ public sealed class QuoteService
                 return new RefreshResult(
                     RefreshOutcome.Failed,
                     LastSentence,
-                    $"获取失败，显示缓存（{seconds} 秒后重试）",
+                    Localization.Language.Pick(
+                        $"获取失败，显示缓存（{seconds} 秒后重试）",
+                        $"Fetch failed, showing cache (retry in {seconds}s)"),
                     backoff);
             }
         }
@@ -183,15 +191,15 @@ public sealed class QuoteService
         {
             if (!File.Exists(_cacheFile))
             {
-                return new Sentence { Text = "正在获取一言…" };
+                return new Sentence { Text = Localization.Language.Pick("正在获取一言…", "Fetching a quote…") };
             }
             var json = File.ReadAllText(_cacheFile);
             return JsonSerializer.Deserialize(json, HitokotoJsonContext.Default.Sentence)
-                   ?? new Sentence { Text = "正在获取一言…" };
+                   ?? new Sentence { Text = Localization.Language.Pick("正在获取一言…", "Fetching a quote…") };
         }
         catch
         {
-            return new Sentence { Text = "正在获取一言…" };
+            return new Sentence { Text = Localization.Language.Pick("正在获取一言…", "Fetching a quote…") };
         }
     }
 

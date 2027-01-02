@@ -1,29 +1,38 @@
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Hitokoto.App.Localization;
 using Hitokoto.Core.Abstractions;
 using Hitokoto.Core.Models;
 using Hitokoto.App.Platform;
 using Hitokoto.App.Views;
 using Hitokoto.Core.Services;
+using CoreLang = Hitokoto.Core.Localization.Language;
 
 namespace Hitokoto.App.ViewModels;
 
 public partial class MainWindowViewModel(
     QuoteService quoteService,
     IDesktopIntegration desktopIntegration,
-    UpdateChecker updateChecker) : ViewModelBase
+    UpdateChecker updateChecker,
+    WallpaperService wallpaperService) : ViewModelBase
 {
+    private const int DockRevealHoldMilliseconds = 2200;
+    private const int DockHideDelayMilliseconds = 650;
+
     private DispatcherTimer? _timer;
     private DispatcherTimer? _statusTimer;
+    private DispatcherTimer? _dockHideTimer;
     private object? _window;
     private WidgetPlacement? _placement;
     private bool _micaActive;
     private bool _darkTheme;
+    private bool _pointerOver;
 
     [ObservableProperty]
     private string sentenceText = string.Empty;
@@ -53,6 +62,11 @@ public partial class MainWindowViewModel(
     {
         get
         {
+            if (IsWallpaperOverlay)
+            {
+                var overlayAlpha = (byte)(ShowActions ? 0xCC : 0x66);
+                return new SolidColorBrush(Color.FromArgb(overlayAlpha, 0, 0, 0));
+            }
             if (IsDockMode)
             {
                 return _micaActive
@@ -67,12 +81,13 @@ public partial class MainWindowViewModel(
     }
 
     public bool IsDockMode => quoteService.Settings.Mode == DesktopMode.TopDock;
-    public bool IsHanging => !IsDockMode;
+    public bool IsWallpaperOverlay => quoteService.Settings.Mode == DesktopMode.WallpaperOverlay;
+    public bool IsHanging => !IsDockMode && !IsWallpaperOverlay;
 
-    // A native-looking dock bar stays one compact line: no hover button row and
-    // no secondary source/hint lines that would overflow its fixed height.
-    public bool ShowActionsBar => ShowActions && !IsDockMode;
-    public bool ShowSourceLine => !IsDockMode;
+    // Dock and wallpaper-overlay modes keep their chrome compact: the dock shows
+    // one line, the overlay shows only the action strip (the poster is the wallpaper).
+    public bool ShowActionsBar => ShowActions && IsHanging;
+    public bool ShowSourceLine => IsHanging;
     public CornerRadius CardCornerRadius => IsDockMode ? new CornerRadius(0) : new CornerRadius(10);
 
     /// <summary>
@@ -116,13 +131,16 @@ public partial class MainWindowViewModel(
     private int fontSize = quoteService.Settings.FontSize;
 
     [ObservableProperty]
-    private string updateStatusText = "尚未检查更新";
+    private string updateStatusText = UiText.Instance.UpdateNotChecked;
 
     [ObservableProperty]
-    private string updateMenuText = "检查更新";
+    private string updateMenuText = UiText.Instance.UpdateCheck;
 
     public string ModeLabel => desktopIntegration.DisplayName;
-    public string VersionText => $"版本 {updateChecker.CurrentVersion}";
+    public string WallpaperBackendText => wallpaperService.IsBackendSupported
+        ? wallpaperService.BackendName
+        : UiText.Instance.WallpaperBackendUnsupported;
+    public string VersionText => UiText.Instance.Version(updateChecker.CurrentVersion);
 
     public void Attach(object window)
     {
@@ -145,6 +163,10 @@ public partial class MainWindowViewModel(
         }
         ApplyDisplayMode(quoteService.Settings.Mode);
         _placement?.ClampToWorkArea();
+        if (quoteService.Settings.WallpaperEnabled)
+        {
+            _ = ApplyWallpaperIfNeeded();
+        }
     }
 
     public void ApplyDisplayMode(DesktopMode mode)
@@ -158,13 +180,83 @@ public partial class MainWindowViewModel(
         quoteService.Settings.DesktopMode = mode == DesktopMode.DesktopWidget;
         _darkTheme = DetectDarkTheme();
         _micaActive = SystemBackdrop.Apply(_window, mode == DesktopMode.TopDock, _darkTheme);
-        _placement?.SetMode(mode);
+        _placement?.SetMode(mode, quoteService.Settings.DockAutoHide);
         RefreshDisplay(quoteService.LastSentence);
         NotifyVisualChanges();
+        RestartDockAutoHide();
     }
 
-    /// <summary>Release the shell work-area reservation before the process exits.</summary>
-    public void Shutdown() => _placement?.Dispose();
+    /// <summary>
+    /// Pointer entered/left the widget window. For an auto-hide dock this slides
+    /// the bar out on entry and schedules it to tuck away after leaving.
+    /// </summary>
+    public void NotifyPointerOver(bool inside)
+    {
+        if (_placement is null || !IsDockMode || !quoteService.Settings.DockAutoHide)
+        {
+            return;
+        }
+        _pointerOver = inside;
+        if (inside)
+        {
+            _dockHideTimer?.Stop();
+            _placement.SetDockHidden(false);
+        }
+        else
+        {
+            ScheduleDockHide(DockHideDelayMilliseconds);
+        }
+    }
+
+    /// <summary>Test-friendly view of the auto-hide state (true while tucked away).</summary>
+    public bool IsDockHidden => _placement?.DockHidden == true;
+
+    private void RestartDockAutoHide()
+    {
+        _dockHideTimer?.Stop();
+        _pointerOver = false;
+        if (_placement is null || !IsDockMode || !quoteService.Settings.DockAutoHide)
+        {
+            return;
+        }
+        // Entering the dock shows it once so the user knows where it lives, then
+        // it tucks itself away unless the pointer is resting on it.
+        _placement.SetDockHidden(false);
+        ScheduleDockHide(DockRevealHoldMilliseconds);
+    }
+
+    private void ScheduleDockHide(int delayMilliseconds)
+    {
+        _dockHideTimer?.Stop();
+        _dockHideTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(delayMilliseconds) };
+        _dockHideTimer.Tick += (_, _) =>
+        {
+            _dockHideTimer?.Stop();
+            if (_placement is null || !IsDockMode || !quoteService.Settings.DockAutoHide
+                || !_placement.DockAutoHide)
+            {
+                return;
+            }
+            if (_pointerOver || _window is InputElement { IsPointerOver: true })
+            {
+                return;
+            }
+            _placement.SetDockHidden(true);
+        };
+        _dockHideTimer.Start();
+    }
+
+    /// <summary>Restore the original wallpaper and release the shell reservation on exit.</summary>
+    public void Shutdown()
+    {
+        _dockHideTimer?.Stop();
+        var settings = quoteService.Settings;
+        if (settings.WallpaperEnabled && settings.WallpaperRestoreOnExit)
+        {
+            wallpaperService.Restore();
+        }
+        _placement?.Dispose();
+    }
 
     private static bool DetectDarkTheme() => !SystemBackdrop.IsSystemLightTheme();
 
@@ -172,7 +264,8 @@ public partial class MainWindowViewModel(
     {
         foreach (var name in new[]
         {
-            nameof(IsDockMode), nameof(IsHanging), nameof(ShowActionsBar),
+            nameof(IsDockMode), nameof(IsWallpaperOverlay), nameof(IsHanging), nameof(ShowActionsBar),
+            nameof(WallpaperBackendText), nameof(VersionText), nameof(ModeLabel),
             nameof(ShowSourceLine), nameof(CardCornerRadius), nameof(DockBorderBrush),
             nameof(RequestedTransparency), nameof(WidgetBackground),
             nameof(SentenceForeground), nameof(SubtleForeground),
@@ -243,10 +336,55 @@ public partial class MainWindowViewModel(
     [RelayCommand]
     private async Task RefreshAsync()
     {
-        SetStatus("更新中…");
+        SetStatus(UiText.Instance.StatusUpdating);
         var result = await quoteService.RefreshAsync(CancellationToken.None);
         RefreshDisplay(result.Sentence);
+        if (result.Outcome is RefreshOutcome.Updated or RefreshOutcome.Duplicate)
+        {
+            _ = ApplyWallpaperIfNeeded();
+        }
         SetStatus(result.Message, result.Outcome is RefreshOutcome.Updated or RefreshOutcome.Duplicate);
+    }
+
+    private async Task ApplyWallpaperIfNeeded()
+    {
+        if (!quoteService.Settings.WallpaperEnabled || !wallpaperService.IsBackendSupported)
+        {
+            return;
+        }
+        try
+        {
+            await wallpaperService.ApplyCurrentAsync();
+        }
+        catch
+        {
+            // Wallpaper failure must never break the widget refresh.
+        }
+    }
+
+    [RelayCommand]
+    private async Task ApplyWallpaperNowAsync()
+    {
+        if (!wallpaperService.IsBackendSupported)
+        {
+            SetStatus(UiText.Instance.StatusWallpaperUnsupported, true);
+            return;
+        }
+        try
+        {
+            var path = await wallpaperService.ApplyCurrentAsync(force: true);
+            SetStatus(path is null ? UiText.Instance.StatusWallpaperFailed : UiText.Instance.StatusWallpaperApplied, true);
+        }
+        catch
+        {
+            SetStatus(UiText.Instance.StatusWallpaperFailed, true);
+        }
+    }
+
+    [RelayCommand]
+    private void RestoreWallpaper()
+    {
+        SetStatus(wallpaperService.Restore() ? UiText.Instance.StatusWallpaperRestored : UiText.Instance.StatusNoWallpaper, true);
     }
 
     [RelayCommand]
@@ -254,7 +392,7 @@ public partial class MainWindowViewModel(
     {
         var text = $"{quoteService.LastSentence.Text}\n{quoteService.LastSentence.DisplaySource}";
         await CopyTextAsync(text);
-        SetStatus("已复制", true);
+        SetStatus(UiText.Instance.StatusCopied, true);
     }
 
     private async Task CopyTextAsync(string text)
@@ -271,7 +409,7 @@ public partial class MainWindowViewModel(
     {
         quoteService.ToggleFavorite();
         IsFavorite = quoteService.IsFavorite();
-        SetStatus(IsFavorite ? "已收藏" : "已取消收藏", true);
+        SetStatus(IsFavorite ? UiText.Instance.StatusFavorited : UiText.Instance.StatusUnfavorited, true);
     }
 
     /// <summary>The official docs ask clients to link back via the sentence uuid.</summary>
@@ -284,7 +422,7 @@ public partial class MainWindowViewModel(
         }
         catch (Exception)
         {
-            SetStatus("无法打开浏览器");
+            SetStatus(UiText.Instance.StatusOpenBrowserFailed);
         }
     }
 
@@ -292,17 +430,63 @@ public partial class MainWindowViewModel(
     private void OpenSettings()
     {
         var settings = quoteService.Settings;
-        var vm = new SettingsWindowViewModel(settings, VersionText, UpdateStatusText).Init();
+        var vm = new SettingsWindowViewModel(settings, VersionText, UpdateStatusText, WallpaperBackendText).Init();
+        vm.ApplyWallpaperNowRequested += () => _ = ApplyWallpaperNowAsync();
+        vm.RestoreWallpaperRequested += () => RestoreWallpaper();
         var window = new SettingsWindow { DataContext = vm };
         vm.Saved += updated =>
         {
+            var previous = quoteService.Settings;
+            var wasWallpaper = previous.WallpaperEnabled;
+            if (updated.WallpaperEnabled && !wasWallpaper)
+            {
+                updated.ModeBeforeWallpaper = previous.Mode == DesktopMode.WallpaperOverlay
+                    ? DesktopMode.DesktopWidget
+                    : previous.Mode;
+                updated.Mode = DesktopMode.WallpaperOverlay;
+                updated.DesktopMode = false;
+                wallpaperService.CaptureOriginalIfNeeded();
+            }
+            else if (!updated.WallpaperEnabled && wasWallpaper)
+            {
+                if (updated.Mode == DesktopMode.WallpaperOverlay)
+                {
+                    updated.Mode = updated.ModeBeforeWallpaper;
+                    updated.DesktopMode = updated.Mode == DesktopMode.DesktopWidget;
+                }
+                if (updated.WallpaperRestoreOnExit)
+                {
+                    wallpaperService.Restore();
+                }
+            }
+            else if (updated.WallpaperEnabled)
+            {
+                updated.Mode = DesktopMode.WallpaperOverlay;
+                updated.DesktopMode = false;
+            }
+
+            var languageChanged = !string.Equals(previous.Language, updated.Language, StringComparison.OrdinalIgnoreCase);
             quoteService.UpdateSettings(updated);
+            if (languageChanged)
+            {
+                CoreLang.Set(updated.Language);
+                UiText.Instance.Reload();
+                UpdateMenuText = UiText.Instance.UpdateCheck;
+                UpdateStatusText = UiText.Instance.UpdateNotChecked;
+            }
             AutoStartService.Apply(updated.StartWithSystem);
             ApplyDisplayMode(updated.Mode);
             _placement?.ClampToWorkArea();
             StartTimer();
             window.Close();
-            _ = RefreshAsync();
+            if (updated.WallpaperEnabled)
+            {
+                _ = ApplyWallpaperIfNeeded();
+            }
+            else
+            {
+                _ = RefreshAsync();
+            }
         };
         window.Show();
     }
@@ -323,7 +507,8 @@ public partial class MainWindowViewModel(
     {
         quoteService.Recall(entry);
         RefreshDisplay(quoteService.LastSentence);
-        SetStatus("已回显历史句子（未重新取句）", true);
+        _ = ApplyWallpaperIfNeeded();
+        SetStatus(UiText.Instance.StatusRecalled, true);
     }
 
     private void OpenUrl(string url)
@@ -334,29 +519,30 @@ public partial class MainWindowViewModel(
         }
         catch (Exception)
         {
-            SetStatus("无法打开链接");
+            SetStatus(UiText.Instance.StatusOpenLinkFailed);
         }
     }
 
     [RelayCommand]
     private async Task CheckForUpdatesAsync()
     {
-        UpdateMenuText = "检查更新中…";
+        var ui = UiText.Instance;
+        UpdateMenuText = ui.UpdateChecking;
         var result = await updateChecker.CheckAsync();
         if (result.IsUpdateAvailable)
         {
-            UpdateStatusText = $"发现新版本 {result.LatestVersion}";
-            UpdateMenuText = $"新版本 {result.LatestVersion}";
+            UpdateStatusText = ui.UpdateAvailableStatus(result.LatestVersion!);
+            UpdateMenuText = ui.UpdateAvailableMenu(result.LatestVersion!);
         }
         else if (result.LatestVersion is null)
         {
-            UpdateStatusText = "无法检查更新（离线或超时）";
-            UpdateMenuText = "检查更新";
+            UpdateStatusText = ui.UpdateUnavailable;
+            UpdateMenuText = ui.UpdateCheck;
         }
         else
         {
-            UpdateStatusText = $"已是最新版本 {result.LatestVersion}";
-            UpdateMenuText = "检查更新";
+            UpdateStatusText = ui.UpdateLatest(result.LatestVersion);
+            UpdateMenuText = ui.UpdateCheck;
         }
     }
 
@@ -369,7 +555,7 @@ public partial class MainWindowViewModel(
         }
         catch (Exception)
         {
-            SetStatus("无法打开下载页");
+            SetStatus(UiText.Instance.UpdateOpenFailed);
         }
     }
 

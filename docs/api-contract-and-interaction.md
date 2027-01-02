@@ -74,13 +74,14 @@
 
 ### 6. 显示模式、贴靠与边界检测
 
-三种模式在 `AppSettings.Mode`（旧版 `DesktopMode` 布尔值由 `Normalize()` 自动迁移）：
+四种模式在 `AppSettings.Mode`（旧版 `DesktopMode` 布尔值由 `Normalize()` 自动迁移）：
 
 | 模式 | 表现 | 桌面层 |
 | --- | --- | --- |
 | 桌面挂件 | 760px 圆角半透明卡片与阴影，宽度稳定、高度随内容变化，可拖动 | 平台桌面层（Win32 WorkerW / Cocoa level / X11+Wayland） |
-| 顶部 Dock（云母） | 贴屏幕顶边的全宽固定高度直角矩形栏（1px 细边框，底边为分界线）：状态/分类 ｜ 句子 ｜ 作者「作品」；Windows 11 由 DWM 绘制 Mica | 普通置顶窗口 + 系统 AppBar，不进桌面层 |
+| 顶部 Dock（云母） | 贴屏幕顶边的全宽固定高度直角矩形栏（1px 细边框，底边为分界线）：状态/分类 ｜ 句子 ｜ 作者「作品」；Windows 11 由 DWM 绘制 Mica；默认自动隐藏 | 普通置顶窗口；显示且关闭自动隐藏时注册系统 AppBar，不进桌面层 |
 | 普通置顶窗口 | 可自由拖动的置顶窗口，同样是圆角卡片外观 | 普通置顶窗口 |
+| 壁纸展板 + 浮层 | 系统壁纸承载 hitokoto.cn 主页 1:1 海报，桌面层仅留底部一行 48px 操作条 | 平台桌面层（仅操作条） |
 
 顶栏的「作者「作品」」来自 `Sentence.DisplaySource`（优先 `from_who`，无作者时用 `from`），
 与挂件一致；单行显示放不下时用 `CharacterEllipsis` 截断，悬停 ToolTip 看完整内容。
@@ -102,11 +103,68 @@ Shell 把顶栏从所有窗口的工作区中扣除，因此最大化与贴靠�
 形成任务栏式的硬边界。云母顶栏只读系统 `AppsUseLightTheme` 决定文字明暗，
 在不支持 Mica 的平台降级为半透明顶栏。
 
+**Dock 自动隐藏**（`AppSettings.DockAutoHide`，默认 `true`）：
+
+- 自动隐藏开启时**不注册 AppBar**：隐藏期间工作区保持完整，其他窗口可以使用整屏；
+  展开时顶栏以 `WS_EX_TOPMOST` 覆盖在工作区顶边（与系统任务栏自动隐藏一致，不挤压窗口）。
+- 隐藏矩形由 `WidgetGeometry.Dock(area, hidden)` 计算：`Y = area.Y - 52 + 4`，即只留
+  `DockRevealStrip = 4` DIP 的触发条在顶边；显示时 `Y = area.Y`，高度固定 52。
+- 进入 Dock 模式先展开约 2.2 秒让用户看到位置，随后自动收起；`MainWindow` 的
+  `PointerEntered` 通过 `MainWindowViewModel.NotifyPointerOver(true)` 立即滑出，
+  `PointerExited` 后延迟 0.65 秒收起（若指针仍在窗口上则取消）。
+- 关闭自动隐藏后恢复 AppBar 预留（`WindowsAppBar.Reserve`），窗口位置取 Shell 批准的矩形；
+  在设置里切换开关时 `WidgetPlacement.SetMode` 负责释放 / 重新注册，切走模式或退出同样释放。
+
+### 7. 界面语言（简体中文 / English）
+
+- Core 侧 `Hitokoto.Core.Localization.Language` 提供 `Current`、`Set()`、`Pick(zh, en)`；
+  分类名（`SentenceCategories.DisplayName`）与 `QuoteService` 的状态消息（已更新、缓存重复、
+  限流 / 退避、离线缓存、占位句）按当前语言生成。默认 `zh-CN`，保证既有单测与旧配置不变。
+- App 侧 `Hitokoto.App.Localization.UiText` 是全部界面文案的单一来源，XAML 通过
+  ViewModel 基类的 `L` 属性绑定（`{Binding L.SettingsTitle}` 等）；`Reload()` 会逐个触发
+  属性变更并广播 `LanguageChanged`，`App` 据此重建原生托盘菜单与提示文字。
+- 设置页语言下拉为 `LanguageOption(Label, Value)`（`简体中文` / `English`），保存后：
+  `AppSettings.Language` 持久化 → `Language.Set()` → `UiText.Reload()` → 主窗口绑定即时更新；
+  设置与历史窗口每次打开都按当前语言重新构造；Core 状态消息在下一次刷新时使用新语言。
+- 系统字体名、句子正文与来源、官网展板页脚不翻译；字体目录的默认项标签随语言切换。
+
+### 8. 壁纸引擎：官网展板复刻与系统壁纸
+
+`hitokoto.cn` 主页是运行时渲染的 Vue SPA，没有官方海报导出接口；展板视觉来自线上前端资源
+（`app-4bMNBmzE.css` / `app-B06RnhC9.js`）：`.welcome-bg` 使用
+`https://v2-jsdelivr-proxy.hitokoto.cn/gh/hitokoto-osc/resources@master/pic/index_background*.webp`
+并按 `filter: brightness(.55)` 压暗，`.hitokoto-hero` 宽 55%，`.hitokoto-text` 为 `2.3rem / 50px`
+居中，`.bracket` 为 30px 白色 `『』`，`.hitokoto-author` 为 `#fffc / 20px / margin-top 40px`
+且内容为 ` —— 作者「作品」`，`.welcome-footer` 为 13px 右下角页脚。
+
+`WallpaperLayout`（Core 纯几何，可单测）与 `WallpaperRenderer`（SkiaSharp）据此复刻展板：
+按主屏像素渲染、等比缩放、`cover` 裁切背景与 0.55 亮度矩阵、`『』` 角标、按字宽测量的
+rune 安全换行、长句自动缩字号、右对齐作者行与官方页脚；主页的点赞/分享/抽屉按钮不绘制。
+`WallpaperAssets` 下载并缓存官方 2160p / 1440p / 1080p webp（jpg 兜底，30 天有效，
+离线降级为渐变底图）；输出 PNG 存 `%APPDATA%\HitokotoDesktop\wallpapers\`，最多保留 8 张。
+
+`WallpaperService` 在每次成功取句或回显历史句后异步渲染并调用 `IWallpaperBackend`，
+同句去重避免重复写盘；首次启用前记录原壁纸与样式，关闭引擎或正常退出时还原：
+
+| 平台 | 后端 | 读取与还原 |
+| --- | --- | --- |
+| Windows | `SPI_GET/SETDESKWALLPAPER` | 同时保存 `HKCU\Control Panel\Desktop` 的 `WallpaperStyle` / `TileWallpaper` |
+| macOS | `/usr/bin/osascript` → System Events | `picture of current desktop` 读写 |
+| Linux | GNOME `gsettings` / KDE `plasma-apply-wallpaperimage` / XFCE `xfconf-query` | GNOME 读取 `picture-uri` 并还原；KDE 解析 plasma 配置；XFCE 记录属性路径 |
+
+系统壁纸与桌面层职责分离：壁纸负责全屏展板，桌面层只显示底部固定的轻量操作条
+（`WidgetGeometry.OverlayHeight = 48`，`WidgetAnchor.BottomCenter`），避免重复叠字与遮挡桌面图标。
+快捷键 `W` 与托盘「立即应用一言壁纸 / 还原原壁纸」可手动触发。
+
 ## 三、仍然存在的边界
 
+- 壁纸后端的 macOS / Linux 实现只有编译验证，未做真机回归；Windows 焦点/幻灯片壁纸
+  还原后为对应静态图（系统不暴露原幻灯片配置）；Linux 除 GNOME / KDE / XFCE 外的桌面环境
+  不支持自动设壁纸，仍可单独使用轻量浮层。
 - 桌面挂件模式在 macOS / Linux 各后端仍只有编译验证，未做真机回归；顶部 Dock 的
   原生 Mica 与 AppBar 工作区预留仅 Windows 可用（Win11 本机实测通过），
   其他平台 / 旧版 Windows 为半透明顶栏降级且不会预留工作区。
 - 自部署实例的 API 若返回非官方字段结构，客户端会回退到缓存；未做多版本兼容探测。
 - `charset=gbk` / `encode=js` / `callback` / `select` 是网页脚本用法，桌面客户端不使用。
 - 官方「v1 功能锁定、v2 规划」尚未落地；若 v2 上线需重新评估端点与返回结构。
+- 界面仅提供简体中文与英文两种语言；系统字体名与历史时间戳沿用系统 / ISO 原样显示。

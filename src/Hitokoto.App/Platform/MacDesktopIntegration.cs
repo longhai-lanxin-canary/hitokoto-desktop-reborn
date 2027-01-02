@@ -1,3 +1,4 @@
+using Lang = Hitokoto.Core.Localization.Language;
 using System.Runtime.InteropServices;
 using Avalonia.Controls;
 using Hitokoto.Core.Abstractions;
@@ -24,7 +25,7 @@ public sealed class MacDesktopIntegration : IDesktopIntegration
     private const string CoreGraphics =
         "/System/Library/Frameworks/CoreGraphics.framework/Versions/A/CoreGraphics";
 
-    public string DisplayName => "macOS 桌面挂件";
+    public string DisplayName => Lang.Pick("macOS 桌面挂件", "macOS desktop widget");
     public bool IsSupported => OperatingSystem.IsMacOS();
 
     public void Apply(object windowObject, DesktopMode mode)

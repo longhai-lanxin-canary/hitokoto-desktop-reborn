@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Hitokoto.App.Localization;
 using Hitokoto.Core.Models;
 
 namespace Hitokoto.App.ViewModels;
@@ -20,7 +21,7 @@ public partial class HistoryWindowViewModel(
     private HistoryEntry? selected;
 
     [ObservableProperty]
-    private string message = "双击条目可回显到挂件";
+    private string message = UiText.Instance.HistoryInitial;
 
     partial void OnFavoritesOnlyChanged(bool value) => Reload();
 
@@ -32,7 +33,9 @@ public partial class HistoryWindowViewModel(
         {
             Entries.Add(entry);
         }
-        Message = Entries.Count == 0 ? "暂无记录" : $"共 {Entries.Count} 条";
+        Message = Entries.Count == 0
+            ? UiText.Instance.HistoryEmpty
+            : UiText.Instance.HistoryCount(Entries.Count);
     }
 
     [RelayCommand]
@@ -43,7 +46,7 @@ public partial class HistoryWindowViewModel(
             return;
         }
         show(Selected);
-        Message = "已回显到挂件";
+        Message = UiText.Instance.HistoryShown;
     }
 
     [RelayCommand]
@@ -54,7 +57,7 @@ public partial class HistoryWindowViewModel(
             return;
         }
         await copyText($"{Selected.Text}\n{Selected.Source}");
-        Message = "已复制";
+        Message = UiText.Instance.StatusCopied;
     }
 
     [RelayCommand]

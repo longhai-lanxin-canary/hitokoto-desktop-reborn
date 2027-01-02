@@ -31,8 +31,33 @@ public sealed class AppSettings
 
     public double Opacity { get; set; } = 0.85;
 
-    /// <summary>0 = desktop widget, 1 = top dock, 2 = always on top.</summary>
+    /// <summary>0 = desktop widget, 1 = top dock, 2 = always on top, 3 = wallpaper overlay.</summary>
     public DisplayModeEnum Mode { get; set; } = DisplayModeEnum.DesktopWidget;
+
+    /// <summary>
+    /// Top dock auto-hide: the bar tucks away above the edge, frees the work
+    /// area it would otherwise reserve, and slides back when the pointer touches
+    /// the top edge (same idea as the taskbar's auto-hide).
+    /// </summary>
+    public bool DockAutoHide { get; set; } = true;
+
+    /// <summary>Render the hitokoto.cn poster board and set it as the system wallpaper on every refresh.</summary>
+    public bool WallpaperEnabled { get; set; }
+
+    /// <summary>Restore the original system wallpaper when the feature is turned off or the app exits.</summary>
+    public bool WallpaperRestoreOnExit { get; set; } = true;
+
+    /// <summary>Original system wallpaper captured before the first wallpaper application.</summary>
+    public string WallpaperOriginalPath { get; set; } = string.Empty;
+
+    /// <summary>Original platform wallpaper style (Windows WallpaperStyle|TileWallpaper, etc.).</summary>
+    public string WallpaperOriginalStyle { get; set; } = string.Empty;
+
+    /// <summary>Most recently generated wallpaper PNG, reused on startup / overlay-only mode.</summary>
+    public string WallpaperImagePath { get; set; } = string.Empty;
+
+    /// <summary>Previous non-wallpaper mode, restored when the wallpaper engine is switched off.</summary>
+    public DisplayModeEnum ModeBeforeWallpaper { get; set; } = DisplayModeEnum.DesktopWidget;
 
     /// <summary>Legacy boolean (pre-0.2.1). Kept in sync with Mode by Normalize().</summary>
     public bool DesktopMode { get; set; } = true;
@@ -63,6 +88,10 @@ public sealed class AppSettings
         }
         Mode = (DisplayModeEnum)Math.Clamp((int)Mode, 0, Enum.GetValues<DisplayModeEnum>().Length - 1);
         DesktopMode = Mode == DisplayModeEnum.DesktopWidget;
+        ModeBeforeWallpaper = (DisplayModeEnum)Math.Clamp((int)ModeBeforeWallpaper, 0, (int)DisplayModeEnum.AlwaysOnTop);
+        WallpaperOriginalPath = CleanPath(WallpaperOriginalPath);
+        WallpaperOriginalStyle = CleanPath(WallpaperOriginalStyle);
+        WallpaperImagePath = CleanPath(WallpaperImagePath);
 
         if (ApiLine != 2)
         {
@@ -123,5 +152,11 @@ public sealed class AppSettings
             return true;
         }
         return uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback;
+    }
+
+    private static string CleanPath(string? value)
+    {
+        var text = value ?? string.Empty;
+        return text.Length <= 1024 && !text.Any(char.IsControl) ? text.Trim() : string.Empty;
     }
 }

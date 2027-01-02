@@ -1,3 +1,4 @@
+using Lang = Hitokoto.Core.Localization.Language;
 using System.Runtime.InteropServices;
 using Avalonia.Controls;
 using Hitokoto.Core.Abstractions;
@@ -12,7 +13,7 @@ public sealed class WindowsDesktopIntegration : IDesktopIntegration
 
     private IntPtr _workerW;
 
-    public string DisplayName => "Windows 桌面挂件";
+    public string DisplayName => Lang.Pick("Windows 桌面挂件", "Windows desktop widget");
     public bool IsSupported => OperatingSystem.IsWindows();
 
     public void Apply(object windowObject, DesktopMode mode)

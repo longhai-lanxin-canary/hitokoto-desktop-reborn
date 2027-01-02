@@ -1,3 +1,4 @@
+using Lang = Hitokoto.Core.Localization.Language;
 using Avalonia.Controls;
 using Hitokoto.Core.Abstractions;
 
@@ -22,7 +23,7 @@ public sealed class LinuxDesktopIntegration : IDesktopIntegration, IDisposable
     private int _width = 960;
     private int _height = 120;
 
-    public string DisplayName => $"Linux 桌面层 ({_activeBackend})";
+    public string DisplayName => Lang.Pick($"Linux 桌面层 ({_activeBackend})", $"Linux desktop layer ({_activeBackend})");
     public bool IsSupported => OperatingSystem.IsLinux();
 
     private static bool IsWaylandSession =>

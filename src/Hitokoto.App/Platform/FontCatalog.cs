@@ -8,7 +8,26 @@ public sealed record FontChoice(string Label, FontFamily Family, string Value);
 /// <summary>Installed system font families exposed to the settings combo box.</summary>
 public static class FontCatalog
 {
-    public static IReadOnlyList<FontChoice> Choices { get; } = Build();
+    private static IReadOnlyList<FontChoice>? _choices;
+    private static string? _language;
+
+    /// <summary>
+    /// Rebuilt whenever the UI language changes so the "default" entry label
+    /// follows it; system font names themselves are not translated.
+    /// </summary>
+    public static IReadOnlyList<FontChoice> Choices
+    {
+        get
+        {
+            var current = Hitokoto.Core.Localization.Language.Current;
+            if (_choices is null || _language != current)
+            {
+                _choices = Build();
+                _language = current;
+            }
+            return _choices;
+        }
+    }
 
     public static FontChoice Default => Choices[0];
 
@@ -23,7 +42,12 @@ public static class FontCatalog
     {
         var choices = new List<FontChoice>
         {
-            new("默认（Inter / 系统回退）", FontFamily.Default, string.Empty)
+            new(
+                Hitokoto.Core.Localization.Language.Pick(
+                    "默认（Inter / 系统回退）",
+                    "Default (Inter / system fallback)"),
+                FontFamily.Default,
+                string.Empty)
         };
         try
         {

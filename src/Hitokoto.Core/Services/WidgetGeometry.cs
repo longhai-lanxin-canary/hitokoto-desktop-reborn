@@ -35,6 +35,30 @@ public static class WidgetGeometry
     public const double DockHeight = 52;
 
     /// <summary>
+    /// Fixed height of the slim wallpaper-mode action strip (DIP). The system
+    /// wallpaper carries the poster, so this strip never grows with sentence length.
+    /// </summary>
+    public const double OverlayHeight = 48;
+
+    /// <summary>
+    /// Height of the visible edge strip left on screen while the top dock is
+    /// auto-hidden. The pointer only needs to touch this strip to slide the dock out.
+    /// </summary>
+    public const double DockRevealStrip = 4;
+
+    /// <summary>
+    /// Rectangle of the top dock inside the (unreserved) work area. When hidden
+    /// the bar sits above the edge so only <see cref="DockRevealStrip"/> pixels
+    /// remain visible; when shown it covers the top strip of the work area.
+    /// </summary>
+    public static WidgetRect Dock(WidgetRect area, bool hidden)
+    {
+        var height = DockHeight;
+        var y = hidden ? area.Y - height + DockRevealStrip : area.Y;
+        return new WidgetRect(area.X, y, Math.Max(1, area.Width), height);
+    }
+
+    /// <summary>
     /// Shrinks an oversized rectangle and then slides it back into the work area.
     /// This is the boundary check that runs after every content change.
     /// </summary>

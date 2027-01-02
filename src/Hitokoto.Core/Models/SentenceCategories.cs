@@ -31,13 +31,38 @@ public static class SentenceCategories
         new("l", "抖机灵")
     ];
 
+    private static readonly IReadOnlyDictionary<string, string> EnglishLabels =
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["a"] = "Anime",
+            ["b"] = "Comics",
+            ["c"] = "Games",
+            ["d"] = "Literature",
+            ["e"] = "Original",
+            ["f"] = "Internet",
+            ["g"] = "Other",
+            ["h"] = "Film & TV",
+            ["i"] = "Poetry",
+            ["k"] = "Philosophy",
+            ["l"] = "Humor"
+        };
+
     private static readonly HashSet<string> ValidCodes = All.Select(c => c.Code).ToHashSet();
 
     public static bool IsValid(string? code) =>
         !string.IsNullOrWhiteSpace(code) && ValidCodes.Contains(code);
 
-    public static string DisplayName(string? code) =>
-        All.FirstOrDefault(c => c.Code == code)?.Label ?? "全部分类";
+    /// <summary>Category name in the active UI language; null/unknown means "all".</summary>
+    public static string DisplayName(string? code)
+    {
+        if (string.IsNullOrWhiteSpace(code) || !ValidCodes.Contains(code))
+        {
+            return Localization.Language.Pick("全部分类", "All categories");
+        }
+        return Localization.Language.IsEnglish && EnglishLabels.TryGetValue(code, out var en)
+            ? en
+            : All.FirstOrDefault(c => c.Code == code)?.Label ?? code;
+    }
 }
 
 public sealed record CategoryOption(string Code, string Label);

@@ -21,6 +21,8 @@ public sealed class WidgetPlacement : IDisposable
     private double _margin = 24;
     private bool _applying;
     private DesktopMode _mode = DesktopMode.DesktopWidget;
+    private bool _dockAutoHide;
+    private bool _dockHidden;
     private int _lastLength = 12;
     private double _lastFontSize = 28;
 
@@ -30,16 +32,44 @@ public sealed class WidgetPlacement : IDisposable
         _window.PositionChanged += OnPositionChanged;
     }
 
-    public void SetMode(DesktopMode mode)
+    public bool DockAutoHide => _dockAutoHide;
+
+    public bool DockHidden => _dockHidden;
+
+    public void SetMode(DesktopMode mode, bool dockAutoHide = false)
     {
-        if (_mode == DesktopMode.TopDock && mode != DesktopMode.TopDock)
+        var autoHide = mode == DesktopMode.TopDock && dockAutoHide;
+        if (_mode == DesktopMode.TopDock && (mode != DesktopMode.TopDock || (autoHide && !_dockAutoHide)))
         {
             // Give the reserved strip back before reading the work area again.
+            // Auto-hide docks never reserve work area: while hidden other windows
+            // get the whole screen, and while shown the bar overlays the top edge
+            // just like an auto-hidden taskbar.
             WindowsAppBar.Release();
         }
         _mode = mode;
-        _anchor = mode == DesktopMode.TopDock ? WidgetAnchor.TopStretch : WidgetAnchor.TopCenter;
+        _dockAutoHide = autoHide;
+        // Start tucked away; the view model reveals the dock briefly when the
+        // mode is entered and then lets it auto-hide unless the pointer is over it.
+        _dockHidden = autoHide;
+        _anchor = mode switch
+        {
+            DesktopMode.TopDock => WidgetAnchor.TopStretch,
+            DesktopMode.WallpaperOverlay => WidgetAnchor.BottomCenter,
+            _ => WidgetAnchor.TopCenter
+        };
         _margin = mode == DesktopMode.TopDock ? 0 : 24;
+        ApplyForContent(_lastLength, _lastFontSize);
+    }
+
+    /// <summary>Slides the auto-hide dock in (false) or out (true); no-op otherwise.</summary>
+    public void SetDockHidden(bool hidden)
+    {
+        if (_mode != DesktopMode.TopDock || !_dockAutoHide || _dockHidden == hidden)
+        {
+            return;
+        }
+        _dockHidden = hidden;
         ApplyForContent(_lastLength, _lastFontSize);
     }
 
@@ -50,21 +80,45 @@ public sealed class WidgetPlacement : IDisposable
         _lastFontSize = Math.Max(fontSize, 8);
 
         var area = Area();
-        var width = _mode == DesktopMode.TopDock
-            ? Math.Max(1, area.Width)
-            : WidgetGeometry.FitWidth(area.Width, 0.56, 380, 760);
-        // A taskbar-like dock has a fixed height: the shell work area it reserves
-        // must not jump around every time the sentence gets longer.
-        var height = _mode == DesktopMode.TopDock
-            ? WidgetGeometry.DockHeight
-            : WidgetGeometry.FitHeight(_lastLength, _lastFontSize, width, 96, 132,
-                area.Height * 0.62);
+        var width = _mode switch
+        {
+            DesktopMode.TopDock => Math.Max(1, area.Width),
+            DesktopMode.WallpaperOverlay => WidgetGeometry.FitWidth(area.Width, 0.48, 420, 680),
+            _ => WidgetGeometry.FitWidth(area.Width, 0.56, 380, 760)
+        };
+        // A taskbar-like dock (or the wallpaper action strip) has a fixed height:
+        // neither the reserved strip nor the overlay jumps when a sentence grows.
+        var height = _mode switch
+        {
+            DesktopMode.TopDock => WidgetGeometry.DockHeight,
+            DesktopMode.WallpaperOverlay => WidgetGeometry.OverlayHeight,
+            _ => WidgetGeometry.FitHeight(_lastLength, _lastFontSize, width, 96, 132,
+                area.Height * 0.62)
+        };
+
+        if (_mode == DesktopMode.TopDock && _dockAutoHide)
+        {
+            // Deliberately bypasses Clamp(): the hidden dock sits above the work
+            // area leaving only its DockRevealStrip visible at the top edge.
+            Apply(WidgetGeometry.Dock(area, _dockHidden));
+            return;
+        }
 
         var desired = WidgetGeometry.FromAnchor(new WidgetRect(0, 0, width, height), area, _anchor, _margin);
         Apply(WidgetGeometry.Clamp(desired, area));
     }
 
-    public void ClampToWorkArea() => Apply(WidgetGeometry.Clamp(Current(), Area()));
+    public void ClampToWorkArea()
+    {
+        if (_mode == DesktopMode.TopDock)
+        {
+            // Recompute rather than clamp: an auto-hidden dock intentionally sits
+            // partly off-screen and must not be pulled back by the boundary check.
+            ApplyForContent(_lastLength, _lastFontSize);
+            return;
+        }
+        Apply(WidgetGeometry.Clamp(Current(), Area()));
+    }
 
     public void Dispose()
     {
@@ -74,7 +128,7 @@ public sealed class WidgetPlacement : IDisposable
 
     private void OnPositionChanged(object? sender, EventArgs e)
     {
-        if (_applying || _mode == DesktopMode.TopDock)
+        if (_applying || _mode is DesktopMode.TopDock or DesktopMode.WallpaperOverlay)
         {
             return;
         }
@@ -111,7 +165,7 @@ public sealed class WidgetPlacement : IDisposable
         try
         {
             var scale = Scaling();
-            if (_mode == DesktopMode.TopDock && WindowsAppBar.IsSupported)
+            if (_mode == DesktopMode.TopDock && !_dockAutoHide && WindowsAppBar.IsSupported)
             {
                 var physical = new PixelRect(
                     (int)Math.Round(rect.X * scale),
@@ -155,7 +209,7 @@ public sealed class WidgetPlacement : IDisposable
         var bounds = screen.Bounds;
         var boundsDip = new WidgetRect(bounds.X / scale, bounds.Y / scale,
             bounds.Width / scale, bounds.Height / scale);
-        if (_mode == DesktopMode.TopDock)
+        if (_mode == DesktopMode.TopDock && !_dockAutoHide)
         {
             // The appbar already shrank WorkingArea; using it here would push
             // the bar down by its own height on every refresh.

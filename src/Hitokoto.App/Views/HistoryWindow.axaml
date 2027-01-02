@@ -1,7 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="Hitokoto.App.Views.HistoryWindow"
-        Title="历史与收藏 - Hitokoto"
+        Title="{Binding L.HistoryTitle}"
         Width="640" Height="520"
         RequestedThemeVariant="Light"
         Background="#FFFFFF"
@@ -9,8 +9,8 @@
         WindowStartupLocation="CenterScreen">
     <Grid Margin="20" RowDefinitions="Auto,*,Auto,Auto">
         <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="16" Margin="0,0,0,12">
-            <CheckBox Content="仅看收藏" IsChecked="{Binding FavoritesOnly}" />
-            <Button Content="刷新列表" Command="{Binding ReloadCommand}" />
+            <CheckBox Content="{Binding L.FavoritesOnly}" IsChecked="{Binding FavoritesOnly}" />
+            <Button Content="{Binding L.ReloadList}" Command="{Binding ReloadCommand}" />
             <TextBlock Text="{Binding Message}" VerticalAlignment="Center" Foreground="#48505F" />
         </StackPanel>
 
@@ -24,7 +24,8 @@
                             <StackPanel Orientation="Horizontal" Spacing="12">
                                 <TextBlock Text="{Binding Source}" FontSize="11" Foreground="#48505F" />
                                 <TextBlock Text="{Binding FetchedAt}" FontSize="11" Foreground="#5A6270" />
-                                <TextBlock Text="★ 已收藏" FontSize="11" Foreground="#E6A23C"
+                                <TextBlock Text="{Binding $parent[ListBox].DataContext.L.FavoriteBadge}"
+                                           FontSize="11" Foreground="#E6A23C"
                                            IsVisible="{Binding Favorite}" />
                             </StackPanel>
                         </StackPanel>
@@ -33,13 +34,13 @@
             </ListBox.ItemTemplate>
         </ListBox>
 
-        <TextBlock Grid.Row="2" Text="右键挂件或使用托盘菜单可打开此窗口；点击句子可在一言官网查看该句完整信息。"
+        <TextBlock Grid.Row="2" Text="{Binding L.HistoryHintText}"
                    FontSize="11" Foreground="#48505F" TextWrapping="Wrap" Margin="0,10,0,0" />
 
         <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" Margin="0,12,0,0">
-            <Button Content="回显到挂件" Command="{Binding ShowCommand}" />
-            <Button Content="复制" Command="{Binding CopyCommand}" />
-            <Button Content="在官网查看" Command="{Binding OpenPermalinkCommand}" />
+            <Button Content="{Binding L.ShowInWidget}" Command="{Binding ShowCommand}" />
+            <Button Content="{Binding L.Copy}" Command="{Binding CopyCommand}" />
+            <Button Content="{Binding L.ViewOnSite}" Command="{Binding OpenPermalinkCommand}" />
         </StackPanel>
     </Grid>
 </Window>

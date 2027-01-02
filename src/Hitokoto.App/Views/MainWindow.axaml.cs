@@ -16,9 +16,9 @@ public partial class MainWindow : Window
 
     private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        // A taskbar-like dock is pinned to the screen edge; only the floating
-        // card and the normal window can be dragged.
-        if (DataContext is MainWindowViewModel { IsDockMode: true })
+        // Dock and wallpaper-overlay strips are pinned; only the floating card
+        // and the normal window can be dragged.
+        if (DataContext is MainWindowViewModel { IsDockMode: true } or MainWindowViewModel { IsWallpaperOverlay: true })
         {
             return;
         }
@@ -33,6 +33,7 @@ public partial class MainWindow : Window
         if (DataContext is MainWindowViewModel vm)
         {
             vm.ShowActions = true;
+            vm.NotifyPointerOver(true);
         }
     }
 
@@ -41,6 +42,7 @@ public partial class MainWindow : Window
         if (DataContext is MainWindowViewModel vm)
         {
             vm.ShowActions = false;
+            vm.NotifyPointerOver(false);
         }
     }
 
@@ -76,6 +78,9 @@ public partial class MainWindow : Window
                 break;
             case Key.S:
                 vm.OpenSettingsCommand.Execute(null);
+                break;
+            case Key.W:
+                vm.ApplyWallpaperNowCommand.Execute(null);
                 break;
             default:
                 return;

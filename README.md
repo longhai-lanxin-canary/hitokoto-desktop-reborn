@@ -9,7 +9,11 @@
 - 公益服务友好的请求策略：2 秒全局最小间隔、失败指数退避、线路缓存去重、真实状态反馈
 - 半透明圆角卡片（阴影、无边框），可拖拽；双击句子跳转官网 uuid 页，悬停浮出操作条，支持快捷键
 - 托盘菜单支持换一句、复制、收藏、官网溯源、历史、设置、退出
-- 三种显示模式：桌面挂件（默认）/ 顶部 Dock（Windows 11 原生 Mica + AppBar 贴靠）/ 普通置顶窗口
+- **壁纸引擎**：按 hitokoto.cn 主页 1:1 渲染海报展板并设为系统壁纸，随句自动刷新；
+  桌面层仅留一行轻量操作条，关闭或退出可还原原壁纸
+- 四种显示模式：桌面挂件（默认）/ 顶部 Dock（Windows 11 原生 Mica + AppBar 贴靠，支持任务栏式自动隐藏）/ 普通置顶窗口 / 壁纸展板 + 浮层
+- 顶部 Dock 自动隐藏（默认开启）：隐藏时上滑出屏只留 4px 触发条并释放工作区，鼠标碰到顶部边缘滑出
+- 界面中英文双语：设置页切换语言即时生效并持久化，主窗口 / 托盘 / 设置 / 历史窗口与状态提示全部翻译
 - 工作区边界检测：刷新后句子变长只调整卡片高度，锚点吸附，绝不出屏
 - 历史记录与收藏（含可视化窗口），设置持久化
 - 可配置刷新间隔、分类多选、句子长度、字体族与字号（带预览）、透明度、开机自启、自定义 API
@@ -21,9 +25,12 @@
 ## 项目结构
 
 ```
-src/Hitokoto.Core                    业务领域：模型、API 客户端、缓存、设置、历史
+src/Hitokoto.Core                    业务领域：模型、API 客户端、缓存、设置、历史、语言
+src/Hitokoto.Core/Localization       Core 文案切换（中 / 英）
 src/Hitokoto.App                    Avalonia UI：主窗口、设置窗口、托盘
-src/Hitokoto.App/Platform           三平台桌面层、悬挂布局/边界检测、Windows AppBar 贴靠、云母背景、字体目录
+src/Hitokoto.App/Localization       全部界面文案（UiText），切换语言时统一刷新
+src/Hitokoto.App/Platform           三平台桌面层、悬挂布局/边界检测、Windows AppBar 贴靠、云母背景、
+                                    字体目录、官网展板 Skia 渲染、三平台系统壁纸后端
 src/Hitokoto.App/Assets/icons       设置页使用的 SVG 矢量图标
 tests/Hitokoto.Tests                xUnit 单元测试
 docs                               与官方 API 的对齐说明、交互方案
@@ -57,9 +64,31 @@ platform/linux/layer-shell-helper   Wayland background layer 原生伴生进程�
 工作区里扣除，最大化 / 贴靠窗口自动从它下方开始，且始终置顶不被遮住（0.2.1 本机实测通过）。
 顶栏为直角矩形（DWM `DWMWCP_DONOTROUND`）并带 1px 细边框，底边即与下方窗口的分界线，像任务栏一样有硬边界；
 单行显示「状态/分类 ｜ 句子 ｜ 作者「作品」」，长文本用省略号 + 悬停 ToolTip。
+开启「自动隐藏 Dock」（默认）后不再注册 AppBar 预留：隐藏时窗口上移只留 4px 触发条在工作区顶边，
+工作区保持完整；鼠标进入触发条即滑出并覆盖在顶部，鼠标移开约 0.65 秒后自动收起。
 模式切走或退出时释放预留；非 Windows / 旧版 Windows 降级为半透明顶栏（无工作区预留）。
+界面语言在设置页切换（简体中文 / English），保存后主窗口、托盘菜单、设置与历史窗口即时更新。
 桌面层在窗口 `Opened` 之后才应用——此时平台原生句柄（HWND / XID / NSWindow）才存在。
 详见 [`platform/linux/README.md`](platform/linux/README.md)。
+
+## 壁纸引擎
+
+开启「随句刷新系统壁纸」后，应用按 `hitokoto.cn` 主页 Welcome 页的 CSS/文案 1:1 渲染展板：
+运行时下载并缓存官方 `index_background`（2160p / 1440p / 1080p webp，jpg 兜底，离线用渐变），
+`brightness(.55)` 压暗，叠加 『』 直角引号、居中句子、右对齐「—— 作者「作品」」与官方页脚；
+不含主页的点赞/分享/抽屉等按钮。输出分辨率跟随主屏，按屏幕比例缩放并自动换行。
+
+系统壁纸由三平台后端设置并支持还原：
+
+| 平台 | 后端 | 验证情况 |
+| --- | --- | --- |
+| Windows | `SPI_GET/SETDESKWALLPAPER` + `HKCU\Control Panel\Desktop` 样式 | **0.3.0 本机实测**：生成、自动换壁纸、退出还原均通过 |
+| macOS | `/usr/bin/osascript` → System Events desktop picture | 编译通过，行为待真机回归 |
+| Linux | GNOME `gsettings` / KDE `plasma-apply-wallpaperimage` / XFCE `xfconf-query` | 编译通过，行为待真机回归 |
+
+壁纸模式自动切到「壁纸展板 + 浮层」：桌面层只在底部中央保留一条 48px 操作条，不与海报文字重叠。
+首次启用前记录原壁纸，关闭引擎或正常退出时还原。已知边界：Windows 焦点/幻灯片壁纸还原后为对应静态图；
+Linux 其他桌面环境不支持自动设壁纸时仍可使用浮层与手动壁纸。
 
 ## 构建
 

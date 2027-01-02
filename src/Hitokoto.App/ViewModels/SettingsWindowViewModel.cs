@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Hitokoto.App.Localization;
 using Hitokoto.App.Platform;
 using Hitokoto.Core.Abstractions;
 using Hitokoto.Core.Models;
@@ -19,39 +20,51 @@ public sealed partial class CategoryChoice(string code, string label, bool selec
 
 public sealed record DisplayModeOption(string Label, string Description, DesktopMode Mode);
 
+public sealed record LanguageOption(string Label, string Value);
+
 public partial class SettingsWindowViewModel(
     AppSettings current,
-    string versionText = "版本未知",
-    string updateStatusText = "尚未检查更新") : ViewModelBase
+    string? versionText = null,
+    string? updateStatusText = null,
+    string? wallpaperBackendText = null) : ViewModelBase
 {
     public event Action<AppSettings>? Saved;
+    public event Action? ApplyWallpaperNowRequested;
+    public event Action? RestoreWallpaperRequested;
 
-    public string VersionText { get; } = versionText;
-    public string UpdateStatusText { get; } = updateStatusText;
+    public string VersionText { get; } = versionText ?? UiText.Instance.Version(UiText.Instance.VersionUnknown);
+    public string UpdateStatusText { get; } = updateStatusText ?? UiText.Instance.UpdateNotChecked;
 
     public ObservableCollection<CategoryChoice> CategoryChoices { get; } = new(
-        SentenceCategories.All.Select(c => new CategoryChoice(c.Code, c.Label, current.Categories.Contains(c.Code))));
+        SentenceCategories.All.Select(c =>
+            new CategoryChoice(c.Code, SentenceCategories.DisplayName(c.Code), current.Categories.Contains(c.Code))));
 
     public IReadOnlyList<FontChoice> FontChoices { get; } = FontCatalog.Choices;
 
-    public IReadOnlyList<string> Languages { get; } = ["zh-CN", "en"];
+    public IReadOnlyList<LanguageOption> Languages { get; } =
+    [
+        new("简体中文", "zh-CN"),
+        new("English", "en")
+    ];
 
     public IReadOnlyList<DisplayModeOption> DisplayModes { get; } =
     [
-        new("桌面挂件", "贴在壁纸层，Win+D 后仍可见；一张可拖动的半透明卡片", DesktopMode.DesktopWidget),
-        new("顶部 Dock（云母）", "顶部贴靠的系统原生 Mica 顶栏；像任务栏一样预留工作区，其他窗口不会越过或遮住", DesktopMode.TopDock),
-        new("普通置顶窗口", "可自由拖动的普通窗口，始终在最上层", DesktopMode.AlwaysOnTop)
+        new(UiText.Instance.ModeWidgetTitle, UiText.Instance.ModeWidgetDescription, DesktopMode.DesktopWidget),
+        new(UiText.Instance.ModeDockTitle, UiText.Instance.ModeDockDescription, DesktopMode.TopDock),
+        new(UiText.Instance.ModeAlwaysOnTopTitle, UiText.Instance.ModeAlwaysOnTopDescription, DesktopMode.AlwaysOnTop),
+        new(UiText.Instance.ModeWallpaperTitle, UiText.Instance.ModeWallpaperDescription, DesktopMode.WallpaperOverlay)
     ];
 
-    public string CategoryHint => "可多选；留空即从全部分类随机抽取（官方 c 参数支持重复）";
+    public string CategoryHint => UiText.Instance.CategoryHint;
 
-    public string ApiHint =>
-        "全球线路限 2 QPS，海外线路 20 QPS 但有 2 秒缓存。客户端已按公益服务要求限流；" +
-        "流量较大时建议按官方文档自行部署实例。";
+    public string ApiHint => UiText.Instance.ApiHint;
 
-    public string ModeHint =>
-        "三种模式都会做屏幕边界检测；刷新后句子变长只会调整卡片高度，不会跑出屏幕。" +
-        "顶部 Dock 会向系统申请固定顶栏区，最大化与贴靠窗口自动从它下方开始（Windows）。";
+    public string ModeHint => UiText.Instance.ModeHint;
+
+    public string WallpaperBackendText { get; } =
+        wallpaperBackendText ?? UiText.Instance.WallpaperBackendUnsupported;
+
+    public string WallpaperHint => UiText.Instance.WallpaperHint;
 
     public const string PreviewText = "山中何事？松花酿酒，春水煎茶。";
 
@@ -92,7 +105,16 @@ public partial class SettingsWindowViewModel(
     private bool startWithSystem = current.StartWithSystem;
 
     [ObservableProperty]
-    private string language = current.Language;
+    private bool dockAutoHide = current.DockAutoHide;
+
+    [ObservableProperty]
+    private bool wallpaperEnabled = current.WallpaperEnabled;
+
+    [ObservableProperty]
+    private bool wallpaperRestoreOnExit = current.WallpaperRestoreOnExit;
+
+    [ObservableProperty]
+    private LanguageOption? selectedLanguage;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasValidationMessage))]
@@ -106,6 +128,9 @@ public partial class SettingsWindowViewModel(
     {
         SelectedDisplayMode = DisplayModes.FirstOrDefault(m => m.Mode == current.Mode) ?? DisplayModes[0];
         SelectedFontChoice = FontCatalog.Find(current);
+        SelectedLanguage = Languages.FirstOrDefault(l =>
+                              string.Equals(l.Value, current.Language, StringComparison.OrdinalIgnoreCase))
+                          ?? Languages[0];
         return this;
     }
 
@@ -123,18 +148,45 @@ public partial class SettingsWindowViewModel(
         }
     }
 
+    partial void OnWallpaperEnabledChanged(bool value)
+    {
+        if (value)
+        {
+            SelectedDisplayMode = DisplayModes.FirstOrDefault(m => m.Mode == DesktopMode.WallpaperOverlay);
+        }
+        else if (SelectedDisplayMode?.Mode == DesktopMode.WallpaperOverlay)
+        {
+            SelectedDisplayMode = DisplayModes.FirstOrDefault(m => m.Mode == current.ModeBeforeWallpaper)
+                                  ?? DisplayModes[0];
+        }
+    }
+
+    partial void OnSelectedDisplayModeChanged(DisplayModeOption? value)
+    {
+        if (value?.Mode == DesktopMode.WallpaperOverlay && !WallpaperEnabled)
+        {
+            WallpaperEnabled = true;
+        }
+    }
+
+    [RelayCommand]
+    private void ApplyWallpaperNow() => ApplyWallpaperNowRequested?.Invoke();
+
+    [RelayCommand]
+    private void RestoreWallpaper() => RestoreWallpaperRequested?.Invoke();
+
     [RelayCommand]
     private void Save()
     {
         if (ApiLine == 2 && !AppSettings.IsAcceptableEndpoint(ApiBaseUrl))
         {
-            ValidationMessage = "自定义地址无效：官方域名已启用 HSTS，必须使用 HTTPS；仅本机自部署实例可用 HTTP。";
+            ValidationMessage = UiText.Instance.ValidationEndpoint;
             return;
         }
 
         if (MaxLength < MinLength)
         {
-            ValidationMessage = "最大长度不能小于最小长度。";
+            ValidationMessage = UiText.Instance.ValidationLength;
             return;
         }
 
@@ -152,10 +204,19 @@ public partial class SettingsWindowViewModel(
             Opacity = Math.Clamp(Opacity, 0.1, 1.0),
             Mode = mode,
             DesktopMode = mode == DesktopMode.DesktopWidget,
+            DockAutoHide = DockAutoHide,
             StartWithSystem = StartWithSystem,
-            Language = Language,
+            Language = SelectedLanguage?.Value ?? current.Language,
             WindowWidth = current.WindowWidth,
-            WindowHeight = current.WindowHeight
+            WindowHeight = current.WindowHeight,
+            WallpaperEnabled = WallpaperEnabled,
+            WallpaperRestoreOnExit = WallpaperRestoreOnExit,
+            WallpaperOriginalPath = current.WallpaperOriginalPath,
+            WallpaperOriginalStyle = current.WallpaperOriginalStyle,
+            WallpaperImagePath = current.WallpaperImagePath,
+            ModeBeforeWallpaper = current.Mode != DesktopMode.WallpaperOverlay
+                ? current.Mode
+                : current.ModeBeforeWallpaper
         }.Normalize());
     }
 }

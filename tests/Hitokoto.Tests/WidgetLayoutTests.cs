@@ -104,6 +104,34 @@ public class WidgetLayoutTests
     }
 
     [Fact]
+    public void Hidden_dock_leaves_only_the_reveal_strip_at_the_top_edge()
+    {
+        var area = new WidgetRect(0, 38, 1920, 1042);
+        var shown = WidgetGeometry.Dock(area, hidden: false);
+        Assert.Equal(area.X, shown.X);
+        Assert.Equal(area.Y, shown.Y);
+        Assert.Equal(area.Width, shown.Width);
+        Assert.Equal(WidgetGeometry.DockHeight, shown.Height);
+
+        var hidden = WidgetGeometry.Dock(area, hidden: true);
+        Assert.Equal(area.X, hidden.X);
+        Assert.Equal(area.Width, hidden.Width);
+        Assert.Equal(WidgetGeometry.DockHeight, hidden.Height);
+        Assert.Equal(area.Y - WidgetGeometry.DockHeight + WidgetGeometry.DockRevealStrip, hidden.Y);
+        Assert.Equal(area.Y + WidgetGeometry.DockRevealStrip, hidden.Bottom);
+        Assert.True(hidden.Bottom - area.Y == WidgetGeometry.DockRevealStrip);
+    }
+
+    [Fact]
+    public void Dock_auto_hide_defaults_on_and_survives_normalize()
+    {
+        Assert.True(new AppSettings().DockAutoHide);
+        Assert.True(new AppSettings().Normalize().DockAutoHide);
+        var disabled = new AppSettings { DockAutoHide = false }.Normalize();
+        Assert.False(disabled.DockAutoHide);
+    }
+
+    [Fact]
     public void Dragging_to_an_edge_snaps_the_hanging_point()
     {
         var (anchor, _) = WidgetGeometry.Snap(new WidgetRect(1400, 880, 500, 140), Area);
@@ -144,7 +172,7 @@ public class WidgetLayoutTests
             DesktopMode = true
         }.Normalize();
         Assert.Equal(string.Empty, settings.FontFamilyName);
-        Assert.Equal(DesktopMode.AlwaysOnTop, settings.Mode);
+        Assert.Equal(DesktopMode.WallpaperOverlay, settings.Mode);
         Assert.False(settings.DesktopMode);
 
         var longName = new AppSettings { FontFamilyName = new string('x', 161) }.Normalize();
