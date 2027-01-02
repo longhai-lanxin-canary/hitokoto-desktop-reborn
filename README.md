@@ -90,6 +90,16 @@ platform/linux/layer-shell-helper   Wayland background layer 原生伴生进程�
 首次启用前记录原壁纸，关闭引擎或正常退出时还原。已知边界：Windows 焦点/幻灯片壁纸还原后为对应静态图；
 Linux 其他桌面环境不支持自动设壁纸时仍可使用浮层与手动壁纸。
 
+## 下载
+
+[v0.3.1 Release](https://github.com/longhai-lanxin-canary/hitokoto-desktop-reborn/releases/tag/v0.3.1) 三端资产统一发布：
+
+| 平台 | 资产 |
+| --- | --- |
+| Windows x64 | [hitokoto-win-x64.zip](https://github.com/longhai-lanxin-canary/hitokoto-desktop-reborn/releases/download/v0.3.1/hitokoto-win-x64.zip)（自包含单文件） |
+| macOS Apple Silicon | [hitokoto-osx-arm64.zip](https://github.com/longhai-lanxin-canary/hitokoto-desktop-reborn/releases/download/v0.3.1/hitokoto-osx-arm64.zip)（需 .NET 11 运行时） |
+| Linux x64 | [hitokoto-linux-x64.zip](https://github.com/longhai-lanxin-canary/hitokoto-desktop-reborn/releases/download/v0.3.1/hitokoto-linux-x64.zip)（需 .NET 11 运行时，含 Wayland helper 与 GNOME 扩展） |
+
 ## 构建
 
 ```bash
