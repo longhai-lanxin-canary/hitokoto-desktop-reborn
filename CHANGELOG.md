@@ -1,7 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.3.3 (2027-01-02)
 
+- 修复切换到「壁纸展板 + 浮层」后无法再切回顶部 Dock / 桌面挂件 / 普通置顶的问题：
+  在设置里选择其他显示模式会自动关闭壁纸引擎并退出壁纸模式；保存时以显示模式为准，
+  不再因 `WallpaperEnabled` 残留把模式强行改回壁纸模式
+- 进入壁纸模式时在设置写入后捕获原壁纸，退出壁纸模式时再按需还原并清理快照；
+  新增 `DisplayModePolicy` 与 10 项回归测试（设置页切换、保存策略）
 - 新增三端一键安装脚本：`scripts/install.ps1`（Windows，安装到 `%LOCALAPPDATA%\Programs\Hitokoto`，
   建开始菜单快捷方式并启动，重复执行即升级）、`scripts/install.sh`（macOS 安装到 `/Applications/Hitokoto.app`
   并移除 quarantine 隔离；Linux 安装到 `~/.local/opt/hitokoto` 并建 `hitokoto` 命令与 `.desktop` 入口）、

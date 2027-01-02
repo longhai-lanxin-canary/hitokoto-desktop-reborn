@@ -156,17 +156,41 @@ public partial class SettingsWindowViewModel(
         }
         else if (SelectedDisplayMode?.Mode == DesktopMode.WallpaperOverlay)
         {
-            SelectedDisplayMode = DisplayModes.FirstOrDefault(m => m.Mode == current.ModeBeforeWallpaper)
-                                  ?? DisplayModes[0];
+            SelectedDisplayMode = ResolveFallbackMode();
         }
     }
 
     partial void OnSelectedDisplayModeChanged(DisplayModeOption? value)
     {
-        if (value?.Mode == DesktopMode.WallpaperOverlay && !WallpaperEnabled)
+        if (value is null)
         {
-            WallpaperEnabled = true;
+            return;
         }
+        if (value.Mode == DesktopMode.WallpaperOverlay)
+        {
+            if (!WallpaperEnabled)
+            {
+                WallpaperEnabled = true;
+            }
+        }
+        else if (WallpaperEnabled)
+        {
+            // Choosing any other display mode exits wallpaper mode. Leaving the
+            // engine flag on would make Save force WallpaperOverlay back, which
+            // locked the user into wallpaper mode.
+            WallpaperEnabled = false;
+        }
+    }
+
+    /// <summary>The last non-wallpaper mode, never WallpaperOverlay itself.</summary>
+    private DisplayModeOption ResolveFallbackMode()
+    {
+        var fallback = current.ModeBeforeWallpaper;
+        if (fallback == DesktopMode.WallpaperOverlay)
+        {
+            fallback = DesktopMode.DesktopWidget;
+        }
+        return DisplayModes.FirstOrDefault(m => m.Mode == fallback) ?? DisplayModes[0];
     }
 
     [RelayCommand]
@@ -214,9 +238,11 @@ public partial class SettingsWindowViewModel(
             WallpaperOriginalPath = current.WallpaperOriginalPath,
             WallpaperOriginalStyle = current.WallpaperOriginalStyle,
             WallpaperImagePath = current.WallpaperImagePath,
-            ModeBeforeWallpaper = current.Mode != DesktopMode.WallpaperOverlay
-                ? current.Mode
-                : current.ModeBeforeWallpaper
+            ModeBeforeWallpaper = current.Mode == DesktopMode.WallpaperOverlay
+                ? current.ModeBeforeWallpaper == DesktopMode.WallpaperOverlay
+                    ? DesktopMode.DesktopWidget
+                    : current.ModeBeforeWallpaper
+                : current.Mode
         }.Normalize());
     }
 }

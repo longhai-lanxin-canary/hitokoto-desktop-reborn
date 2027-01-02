@@ -14,5 +14,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Hitokoto.Core\Hitokoto.Core.csproj" />
+    <ProjectReference Include="..\..\src\Hitokoto.App\Hitokoto.App.csproj" />
   </ItemGroup>
 </Project>

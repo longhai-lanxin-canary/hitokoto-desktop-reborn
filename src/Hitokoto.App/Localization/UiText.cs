@@ -164,8 +164,9 @@ public sealed class UiText : ObservableObject
     public string WallpaperHint => T(
         "按 hitokoto.cn 主页 1:1 渲染展板（官网背景图压暗、直角引号、居中句子、作者行、页脚），" +
         "不含主页交互按钮；输出分辨率跟随主屏，随每次取句自动换壁纸。" +
-        "开启后显示模式自动切到「壁纸展板 + 浮层」，桌面层只保留一行操作条。",
-        "Renders the hitokoto.cn poster 1:1 (darkened official background, corner brackets, centred quote, author line, footer) without the site's buttons; output follows the primary screen and changes with every quote. Enabling it switches the mode to \"Wallpaper poster + strip\", leaving only a slim action strip on the desktop.");
+        "开启后显示模式自动切到「壁纸展板 + 浮层」，桌面层只保留一行操作条；" +
+        "重新选择其他显示模式或取消勾选即退出壁纸模式（按需还原原壁纸）。",
+        "Renders the hitokoto.cn poster 1:1 (darkened official background, corner brackets, centred quote, author line, footer) without the site's buttons; output follows the primary screen and changes with every quote. Enabling it switches the mode to \"Wallpaper poster + strip\", leaving only a slim action strip on the desktop. Picking any other display mode or unchecking this option exits wallpaper mode (restoring the original wallpaper if enabled).");
     public string ApplyNow => T("立即应用当前句", "Apply current quote now");
     public string RestoreNow => T("还原原壁纸", "Restore original wallpaper");
 

@@ -437,36 +437,18 @@ public partial class MainWindowViewModel(
         vm.Saved += updated =>
         {
             var previous = quoteService.Settings;
-            var wasWallpaper = previous.WallpaperEnabled;
-            if (updated.WallpaperEnabled && !wasWallpaper)
-            {
-                updated.ModeBeforeWallpaper = previous.Mode == DesktopMode.WallpaperOverlay
-                    ? DesktopMode.DesktopWidget
-                    : previous.Mode;
-                updated.Mode = DesktopMode.WallpaperOverlay;
-                updated.DesktopMode = false;
-                wallpaperService.CaptureOriginalIfNeeded();
-            }
-            else if (!updated.WallpaperEnabled && wasWallpaper)
-            {
-                if (updated.Mode == DesktopMode.WallpaperOverlay)
-                {
-                    updated.Mode = updated.ModeBeforeWallpaper;
-                    updated.DesktopMode = updated.Mode == DesktopMode.DesktopWidget;
-                }
-                if (updated.WallpaperRestoreOnExit)
-                {
-                    wallpaperService.Restore();
-                }
-            }
-            else if (updated.WallpaperEnabled)
-            {
-                updated.Mode = DesktopMode.WallpaperOverlay;
-                updated.DesktopMode = false;
-            }
+            // The display mode is authoritative: picking any mode other than
+            // WallpaperOverlay exits wallpaper mode and turns the engine off.
+            var leavingWallpaper = DisplayModePolicy.Apply(previous, updated);
 
             var languageChanged = !string.Equals(previous.Language, updated.Language, StringComparison.OrdinalIgnoreCase);
             quoteService.UpdateSettings(updated);
+            if (updated.WallpaperEnabled)
+            {
+                // Capture after UpdateSettings so the snapshot is written to the
+                // new settings object instead of being overwritten right after.
+                wallpaperService.CaptureOriginalIfNeeded();
+            }
             if (languageChanged)
             {
                 CoreLang.Set(updated.Language);
@@ -485,6 +467,10 @@ public partial class MainWindowViewModel(
             }
             else
             {
+                if (leavingWallpaper && updated.WallpaperRestoreOnExit)
+                {
+                    wallpaperService.Restore();
+                }
                 _ = RefreshAsync();
             }
         };
