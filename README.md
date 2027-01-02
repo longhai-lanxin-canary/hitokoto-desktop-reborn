@@ -100,7 +100,17 @@ Linux 其他桌面环境不支持自动设壁纸时仍可使用浮层与手动�
 | macOS Apple Silicon | [hitokoto-osx-arm64.zip](https://github.com/longhai-lanxin-canary/hitokoto-desktop-reborn/releases/download/v0.3.2/hitokoto-osx-arm64.zip)（自包含 `Hitokoto.app`，无需安装 .NET，解压后拖入「应用程序」即可） |
 | Linux x64 | [hitokoto-linux-x64.zip](https://github.com/longhai-lanxin-canary/hitokoto-desktop-reborn/releases/download/v0.3.2/hitokoto-linux-x64.zip)（需 .NET 11 运行时，含 Wayland helper 与 GNOME 扩展） |
 
-macOS 包未做 Apple 开发者签名与公证，首次打开若被 Gatekeeper 拦截，可在「系统设置 → 隐私与安全性」选择「仍要打开」。
+macOS 包未做 Apple 开发者签名与公证（无 Developer ID 证书），首次打开会被 Gatekeeper 拦截并提示“无法验证开发者”。**绕过 Gatekeeper 的方法（任选其一）：**
+
+- **首次打开时右键选择“打开”**：在 Finder 中右键 `Hitokoto.app` → 选择“打开” → 在弹窗中再次点击“打开”（适用于 macOS 14 及更早版本）。
+- **“仍要打开”放行**：macOS 15 Sequoia 及更高版本已移除右键绕过入口，请进入「系统设置 → 隐私与安全性」，滚动到底部找到被拦截提示，点击「仍要打开」。
+- **终端移除隔离属性**：
+  ```bash
+  xattr -dr com.apple.quarantine Hitokoto.app
+  ```
+  执行后再双击打开即可。
+
+放行一次后系统会记住该 App，后续可直接打开。完整的三端安装步骤见 [`INSTALL.md`](INSTALL.md)。
 壁纸引擎首次使用时，macOS 会请求控制 `System Events` 的自动化权限，允许后即可读写桌面壁纸。
 
 ## 构建
