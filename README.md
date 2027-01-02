@@ -53,7 +53,7 @@ platform/linux/layer-shell-helper   Wayland background layer 原生伴生进程�
 | 平台 | 桌面挂件模式实现 | 验证情况 |
 | --- | --- | --- |
 | Windows | Win32 Progman 子 `WorkerW` + `WS_EX_TOOLWINDOW` | **0.1.0 本机实测通过**：挂件成为 Progman 子窗口，Win+D 后仍可见 |
-| macOS | `CGWindowLevelForKey(kCGDesktopWindowLevelKey)` + collectionBehavior | CI 编译通过，行为待真机回归 |
+| macOS | `CGWindowLevelForKey(kCGDesktopWindowLevelKey)` + collectionBehavior（自 0.3.2 起打包为标准自包含 `Hitokoto.app`，CI 交叉构建校验） | CI 构建与包校验通过，行为待真机回归 |
 | Linux X11 / XWayland | EWMH `_NET_WM_WINDOW_TYPE_DESKTOP` + `_NET_WM_STATE_BELOW` 等 | CI 编译通过，行为待真机回归 |
 | Linux Wayland (KWin、Sway、Hyprland、niri、COSMIC…) | `zwlr_layer_shell_v1` background layer，独立原生渲染进程 | helper 在 CI 编译验证，行为待真机回归 |
 | Linux GNOME / Mutter | 随包 GNOME Shell 扩展经 D-Bus 维持 below 状态（近似） | 静态检查，行为待真机回归 |
@@ -92,13 +92,16 @@ Linux 其他桌面环境不支持自动设壁纸时仍可使用浮层与手动�
 
 ## 下载
 
-[v0.3.1 Release](https://github.com/longhai-lanxin-canary/hitokoto-desktop-reborn/releases/tag/v0.3.1) 三端资产统一发布：
+[v0.3.2 Release](https://github.com/longhai-lanxin-canary/hitokoto-desktop-reborn/releases/tag/v0.3.2) 三端资产统一发布：
 
 | 平台 | 资产 |
 | --- | --- |
-| Windows x64 | [hitokoto-win-x64.zip](https://github.com/longhai-lanxin-canary/hitokoto-desktop-reborn/releases/download/v0.3.1/hitokoto-win-x64.zip)（自包含单文件） |
-| macOS Apple Silicon | [hitokoto-osx-arm64.zip](https://github.com/longhai-lanxin-canary/hitokoto-desktop-reborn/releases/download/v0.3.1/hitokoto-osx-arm64.zip)（需 .NET 11 运行时） |
-| Linux x64 | [hitokoto-linux-x64.zip](https://github.com/longhai-lanxin-canary/hitokoto-desktop-reborn/releases/download/v0.3.1/hitokoto-linux-x64.zip)（需 .NET 11 运行时，含 Wayland helper 与 GNOME 扩展） |
+| Windows x64 | [hitokoto-win-x64.zip](https://github.com/longhai-lanxin-canary/hitokoto-desktop-reborn/releases/download/v0.3.2/hitokoto-win-x64.zip)（自包含单文件） |
+| macOS Apple Silicon | [hitokoto-osx-arm64.zip](https://github.com/longhai-lanxin-canary/hitokoto-desktop-reborn/releases/download/v0.3.2/hitokoto-osx-arm64.zip)（自包含 `Hitokoto.app`，无需安装 .NET，解压后拖入「应用程序」即可） |
+| Linux x64 | [hitokoto-linux-x64.zip](https://github.com/longhai-lanxin-canary/hitokoto-desktop-reborn/releases/download/v0.3.2/hitokoto-linux-x64.zip)（需 .NET 11 运行时，含 Wayland helper 与 GNOME 扩展） |
+
+macOS 包未做 Apple 开发者签名与公证，首次打开若被 Gatekeeper 拦截，可在「系统设置 → 隐私与安全性」选择「仍要打开」。
+壁纸引擎首次使用时，macOS 会请求控制 `System Events` 的自动化权限，允许后即可读写桌面壁纸。
 
 ## 构建
 

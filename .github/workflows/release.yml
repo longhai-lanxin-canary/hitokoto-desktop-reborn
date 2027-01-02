@@ -23,7 +23,10 @@ jobs:
         include:
           - os: windows-latest
             rid: win-x64
-          - os: macos-latest
+          # macOS is cross-published on Ubuntu: macOS runners are often
+          # unavailable here, and cross-building keeps the release matrix
+          # (Windows + Linux + macOS) completable in a single run.
+          - os: ubuntu-latest
             rid: osx-arm64
           - os: ubuntu-latest
             rid: linux-x64
@@ -37,11 +40,18 @@ jobs:
       - name: Publish Windows self-contained single file
         if: runner.os == 'Windows'
         run: dotnet publish src/Hitokoto.App/Hitokoto.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -o artifacts/win-x64
-      - name: Publish macOS / Linux framework-dependent
-        if: runner.os != 'Windows'
-        run: dotnet publish src/Hitokoto.App/Hitokoto.App.csproj -c Release -r ${{ matrix.rid }} --self-contained false -o artifacts/${{ matrix.rid }}
+      - name: Publish Linux framework-dependent
+        if: matrix.rid == 'linux-x64'
+        run: dotnet publish src/Hitokoto.App/Hitokoto.App.csproj -c Release -r linux-x64 --self-contained false -o artifacts/linux-x64
+      - name: Publish macOS self-contained .app bundle (cross-compiled)
+        if: matrix.rid == 'osx-arm64'
+        run: |
+          VERSION=$(grep -oP '(?<=<Version>)[^<]+' Directory.Build.props)
+          dotnet publish src/Hitokoto.App/Hitokoto.App.csproj -c Release -r osx-arm64 --self-contained true -p:DebugType=None -o build/osx-publish
+          bash scripts/package-macos.sh build/osx-publish artifacts/osx-arm64 "$VERSION"
+          test -x artifacts/osx-arm64/Hitokoto.app/Contents/MacOS/Hitokoto.App
       - name: Bundle Linux desktop-layer assets
-        if: runner.os == 'Linux'
+        if: matrix.rid == 'linux-x64'
         run: |
           sudo apt-get update
           sudo apt-get install -y cmake pkg-config libwayland-dev libwayland-bin libcairo2-dev libpango1.0-dev

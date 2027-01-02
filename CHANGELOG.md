@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.2 (2027-01-02)
+
+三端构建统一（macOS 原生 `.app` 自包含包）：
+
+- macOS 发布产物改为自包含的 `Hitokoto.app`：交叉发布 `osx-arm64` + `scripts/package-macos.sh`
+  生成标准应用包（`Info.plist`、`AppIcon.icns`、`Contents/MacOS` 运行时与 Avalonia 原生库），
+  不再依赖用户预装 .NET 11 运行时；补齐 `NSAppleEventsUsageDescription` 供壁纸自动化的 System Events 授权
+- CI / Release 的 macOS 任务改为在 `ubuntu-latest` 上交叉构建并校验 Mach-O arm64 与包结构，
+  不再被不可用的 `macos-latest` runner 阻塞；Linux、Windows、macOS 三端在同一流水线内一次产出
+- 本机验证 `.app` 包结构、图标、版本号与 Info.plist；Windows 自包含单文件与 Linux framework-dependent 包保持不变
+
 ## 0.3.1 (2027-01-02)
 
 顶部 Dock 自动隐藏与全英文界面：

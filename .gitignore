@@ -6,4 +6,5 @@ obj/
 *.suo
 publish/
 artifacts/
+build/
 .DS_Store

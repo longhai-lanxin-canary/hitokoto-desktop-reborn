@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -22,6 +22,31 @@ jobs:
       - run: dotnet restore HitokotoDesktop.sln
       - run: dotnet build HitokotoDesktop.sln --configuration Release --no-restore
       - run: dotnet test HitokotoDesktop.sln --configuration Release --no-build
+
+  # macOS runners are frequently unavailable on this repo's plan, so the
+  # osx-arm64 app is cross-published and bundled into Hitokoto.app on Linux.
+  # This keeps the three desktop platforms on one always-buildable pipeline.
+  macos-cross:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - name: Cross-publish macOS Apple Silicon .app bundle
+        run: |
+          VERSION=$(grep -oP '(?<=<Version>)[^<]+' Directory.Build.props)
+          dotnet publish src/Hitokoto.App/Hitokoto.App.csproj -c Release -r osx-arm64 --self-contained true -p:DebugType=None -o build/osx-publish
+          bash scripts/package-macos.sh build/osx-publish build/osx-arm64 "$VERSION"
+      - name: Verify bundle layout and architecture
+        run: |
+          APP=build/osx-arm64/Hitokoto.app
+          test -x "$APP/Contents/MacOS/Hitokoto.App"
+          test -f "$APP/Contents/Info.plist"
+          test -f "$APP/Contents/Resources/AppIcon.icns"
+          test -f "$APP/Contents/MacOS/libAvaloniaNative.dylib"
+          file "$APP/Contents/MacOS/Hitokoto.App" | grep -q "Mach-O 64-bit arm64"
+          grep -q "<key>CFBundleExecutable</key><string>Hitokoto.App</string>" "$APP/Contents/Info.plist"
 
   native-linux:
     runs-on: ubuntu-latest
