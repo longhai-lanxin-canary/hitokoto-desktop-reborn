@@ -92,13 +92,13 @@ Linux 其他桌面环境不支持自动设壁纸时仍可使用浮层与手动�
 
 ## 下载
 
-[v0.3.2 Release](https://github.com/longhai-lanxin-canary/hitokoto-desktop-reborn/releases/tag/v0.3.2) 三端资产统一发布：
+[v0.3.3 Release](https://github.com/longhai-lanxin-canary/hitokoto-desktop-reborn/releases/tag/v0.3.3) 三端资产统一发布：
 
 | 平台 | 资产 |
 | --- | --- |
-| Windows x64 | [hitokoto-win-x64.zip](https://github.com/longhai-lanxin-canary/hitokoto-desktop-reborn/releases/download/v0.3.2/hitokoto-win-x64.zip)（自包含单文件） |
-| macOS Apple Silicon | [hitokoto-osx-arm64.zip](https://github.com/longhai-lanxin-canary/hitokoto-desktop-reborn/releases/download/v0.3.2/hitokoto-osx-arm64.zip)（自包含 `Hitokoto.app`，无需安装 .NET，解压后拖入「应用程序」即可） |
-| Linux x64 | [hitokoto-linux-x64.zip](https://github.com/longhai-lanxin-canary/hitokoto-desktop-reborn/releases/download/v0.3.2/hitokoto-linux-x64.zip)（需 .NET 11 运行时，含 Wayland helper 与 GNOME 扩展） |
+| Windows x64 | [hitokoto-win-x64.zip](https://github.com/longhai-lanxin-canary/hitokoto-desktop-reborn/releases/download/v0.3.3/hitokoto-win-x64.zip)（自包含单文件） |
+| macOS Apple Silicon | [hitokoto-osx-arm64.zip](https://github.com/longhai-lanxin-canary/hitokoto-desktop-reborn/releases/download/v0.3.3/hitokoto-osx-arm64.zip)（自包含 `Hitokoto.app`，无需安装 .NET，解压后拖入「应用程序」即可） |
+| Linux x64 | [hitokoto-linux-x64.zip](https://github.com/longhai-lanxin-canary/hitokoto-desktop-reborn/releases/download/v0.3.3/hitokoto-linux-x64.zip)（需 .NET 11 运行时，含 Wayland helper 与 GNOME 扩展） |
 
 macOS 包未做 Apple 开发者签名与公证（无 Developer ID 证书），首次打开会被 Gatekeeper 拦截并提示“无法验证开发者”。**绕过 Gatekeeper 的方法（任选其一）：**
 
@@ -115,7 +115,7 @@ macOS 包未做 Apple 开发者签名与公证（无 Developer ID 证书），�
 
 ### 一键安装脚本
 
-自动解析最新 Release、下载对应平台资产并安装（Windows 可用 `install.ps1 -Version v0.3.2`、macOS/Linux 可用 `install.sh --version v0.3.2` 指定版本）：
+自动解析最新 Release、下载对应平台资产并安装（Windows 可用 `install.ps1 -Version v0.3.3`、macOS/Linux 可用 `install.sh --version v0.3.3` 指定版本）：
 
 **Windows（PowerShell，安装到当前用户目录，创建开始菜单快捷方式并启动）**
 

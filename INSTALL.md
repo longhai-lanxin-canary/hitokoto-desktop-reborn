@@ -1,6 +1,6 @@
 # 安装说明
 
-适用于 v0.3.2 及之后的 GitHub Release 资产（Windows x64 / macOS Apple Silicon / Linux x64）。
+适用于 v0.3.3 及之后的 GitHub Release 资产（Windows x64 / macOS Apple Silicon / Linux x64）。
 
 ## 一键安装（推荐）
 
@@ -16,9 +16,9 @@ irm https://raw.githubusercontent.com/longhai-lanxin-canary/hitokoto-desktop-reb
 - 无需管理员权限；重复执行即升级，会先结束从该目录运行的旧实例
 - 指定版本或目录：
   ```powershell
-  & ([scriptblock]::Create((irm https://raw.githubusercontent.com/longhai-lanxin-canary/hitokoto-desktop-reborn/main/scripts/install.ps1))) -Version v0.3.2 -InstallDir "D:\Apps\Hitokoto" -NoLaunch
+  & ([scriptblock]::Create((irm https://raw.githubusercontent.com/longhai-lanxin-canary/hitokoto-desktop-reborn/main/scripts/install.ps1))) -Version v0.3.3 -InstallDir "D:\Apps\Hitokoto" -NoLaunch
   ```
-  也可下载 `scripts/install.ps1` 后直接运行 `.\install.ps1 -Version v0.3.2 -NoLaunch`；或下载 `scripts/install.cmd` 后双击运行（自动绕过执行策略并暂停显示结果）
+  也可下载 `scripts/install.ps1` 后直接运行 `.\install.ps1 -Version v0.3.3 -NoLaunch`；或下载 `scripts/install.cmd` 后双击运行（自动绕过执行策略并暂停显示结果）
 
 ### macOS / Linux（Bash）
 
@@ -28,9 +28,9 @@ curl -fsSL https://raw.githubusercontent.com/longhai-lanxin-canary/hitokoto-desk
 
 - macOS：安装到 `/Applications/Hitokoto.app`（无权限时回退 `~/Applications/Hitokoto.app`），自动执行 `chmod +x` 与 `xattr -dr com.apple.quarantine`，完成后自动打开；仅支持 Apple Silicon
 - Linux：安装到 `~/.local/opt/hitokoto`，创建 `~/.local/bin/hitokoto` 软链和 `~/.local/share/applications/hitokoto-desktop.desktop` 应用入口；检测 .NET 11 运行时缺失时会提示
-- 可选参数：`--version v0.3.2`（指定版本）、`--dir <path>`（安装位置）、`--no-launch`（不自动启动）、`--no-shortcut`（Linux 不建入口）
+- 可选参数：`--version v0.3.3`（指定版本）、`--dir <path>`（安装位置）、`--no-launch`（不自动启动）、`--no-shortcut`（Linux 不建入口）
   ```bash
-  curl -fsSL https://raw.githubusercontent.com/longhai-lanxin-canary/hitokoto-desktop-reborn/main/scripts/install.sh | bash -s -- --version v0.3.2 --no-launch
+  curl -fsSL https://raw.githubusercontent.com/longhai-lanxin-canary/hitokoto-desktop-reborn/main/scripts/install.sh | bash -s -- --version v0.3.3 --no-launch
   ```
 
 ## 手动安装
