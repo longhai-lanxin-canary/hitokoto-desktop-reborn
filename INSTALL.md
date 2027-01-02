@@ -2,7 +2,40 @@
 
 适用于 v0.3.2 及之后的 GitHub Release 资产（Windows x64 / macOS Apple Silicon / Linux x64）。
 
-## macOS（Apple Silicon，自包含 `Hitokoto.app`）
+## 一键安装（推荐）
+
+脚本会自动解析最新 Release、下载平台资产并完成安装与配置，无需手动解压。
+
+### Windows（PowerShell 5.1+）
+
+```powershell
+irm https://raw.githubusercontent.com/longhai-lanxin-canary/hitokoto-desktop-reborn/main/scripts/install.ps1 | iex
+```
+
+- 安装到 `%LOCALAPPDATA%\Programs\Hitokoto`，创建开始菜单快捷方式，安装后自动启动
+- 无需管理员权限；重复执行即升级，会先结束从该目录运行的旧实例
+- 指定版本或目录：
+  ```powershell
+  & ([scriptblock]::Create((irm https://raw.githubusercontent.com/longhai-lanxin-canary/hitokoto-desktop-reborn/main/scripts/install.ps1))) -Version v0.3.2 -InstallDir "D:\Apps\Hitokoto" -NoLaunch
+  ```
+  也可下载 `scripts/install.ps1` 后直接运行 `.\install.ps1 -Version v0.3.2 -NoLaunch`；或下载 `scripts/install.cmd` 后双击运行（自动绕过执行策略并暂停显示结果）
+
+### macOS / Linux（Bash）
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/longhai-lanxin-canary/hitokoto-desktop-reborn/main/scripts/install.sh | bash
+```
+
+- macOS：安装到 `/Applications/Hitokoto.app`（无权限时回退 `~/Applications/Hitokoto.app`），自动执行 `chmod +x` 与 `xattr -dr com.apple.quarantine`，完成后自动打开；仅支持 Apple Silicon
+- Linux：安装到 `~/.local/opt/hitokoto`，创建 `~/.local/bin/hitokoto` 软链和 `~/.local/share/applications/hitokoto-desktop.desktop` 应用入口；检测 .NET 11 运行时缺失时会提示
+- 可选参数：`--version v0.3.2`（指定版本）、`--dir <path>`（安装位置）、`--no-launch`（不自动启动）、`--no-shortcut`（Linux 不建入口）
+  ```bash
+  curl -fsSL https://raw.githubusercontent.com/longhai-lanxin-canary/hitokoto-desktop-reborn/main/scripts/install.sh | bash -s -- --version v0.3.2 --no-launch
+  ```
+
+## 手动安装
+
+### macOS（Apple Silicon，自包含 `Hitokoto.app`）
 
 1. 下载并解压 `hitokoto-osx-arm64.zip`。
 2. 将解压出的 `Hitokoto.app` 拖入「应用程序」（或任意目录）。

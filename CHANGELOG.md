@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- 新增三端一键安装脚本：`scripts/install.ps1`（Windows，安装到 `%LOCALAPPDATA%\Programs\Hitokoto`，
+  建开始菜单快捷方式并启动，重复执行即升级）、`scripts/install.sh`（macOS 安装到 `/Applications/Hitokoto.app`
+  并移除 quarantine 隔离；Linux 安装到 `~/.local/opt/hitokoto` 并建 `hitokoto` 命令与 `.desktop` 入口）、
+  `scripts/install.cmd`（Windows 双击入口）；自动解析最新 Release，支持指定版本/目录/不自动启动
+- README 与 INSTALL 增加一键安装章节
+
 ## 0.3.2 (2027-01-02)
 
 三端构建统一（macOS 原生 `.app` 自包含包）：

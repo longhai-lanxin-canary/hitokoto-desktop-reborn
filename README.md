@@ -113,6 +113,26 @@ macOS 包未做 Apple 开发者签名与公证（无 Developer ID 证书），�
 放行一次后系统会记住该 App，后续可直接打开。完整的三端安装步骤见 [`INSTALL.md`](INSTALL.md)。
 壁纸引擎首次使用时，macOS 会请求控制 `System Events` 的自动化权限，允许后即可读写桌面壁纸。
 
+### 一键安装脚本
+
+自动解析最新 Release、下载对应平台资产并安装（Windows 可用 `install.ps1 -Version v0.3.2`、macOS/Linux 可用 `install.sh --version v0.3.2` 指定版本）：
+
+**Windows（PowerShell，安装到当前用户目录，创建开始菜单快捷方式并启动）**
+
+```powershell
+irm https://raw.githubusercontent.com/longhai-lanxin-canary/hitokoto-desktop-reborn/main/scripts/install.ps1 | iex
+```
+
+**macOS / Linux（Bash）**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/longhai-lanxin-canary/hitokoto-desktop-reborn/main/scripts/install.sh | bash
+```
+
+- macOS：默认安装到 `/Applications/Hitokoto.app`（无权限时回退 `~/Applications`），自动移除 `com.apple.quarantine` 隔离属性；仅支持 Apple Silicon。
+- Linux：默认安装到 `~/.local/opt/hitokoto`，自动创建 `~/.local/bin/hitokoto` 与 `.desktop` 应用入口；需要 .NET 11 运行时。
+- 可选参数：`install.ps1 -Version <tag> -InstallDir <dir> -NoLaunch -NoShortcut`；`install.sh --version <tag> --dir <path> --no-launch --no-shortcut`。
+
 ## 构建
 
 ```bash
