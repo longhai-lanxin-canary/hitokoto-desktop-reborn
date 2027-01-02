@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.4 (2027-01-02)
+
+- 修复应用运行期间切换 Windows 深色 / 浅色系统模式后，顶部 Dock 与挂件文字颜色、
+  边框和 Mica 背景不跟随变化的问题：新增 `SystemThemeMonitor` 持续检测系统主题偏好，
+  并订阅 Avalonia `ActualThemeVariantChanged`；主题翻转时重新应用
+  `DWMWA_USE_IMMERSIVE_DARK_MODE` 并刷新所有文字与边框画笔
+- 新增 2 项系统主题切换单元测试
+
 ## 0.3.3 (2027-01-02)
 
 - 修复切换到「壁纸展板 + 浮层」后无法再切回顶部 Dock / 桌面挂件 / 普通置顶的问题：

@@ -28,6 +28,8 @@ public partial class MainWindowViewModel(
     private DispatcherTimer? _timer;
     private DispatcherTimer? _statusTimer;
     private DispatcherTimer? _dockHideTimer;
+    private DispatcherTimer? _themeTimer;
+    private SystemThemeMonitor? _themeMonitor;
     private object? _window;
     private WidgetPlacement? _placement;
     private bool _micaActive;
@@ -145,6 +147,7 @@ public partial class MainWindowViewModel(
     public void Attach(object window)
     {
         _window = window;
+        _themeMonitor = new SystemThemeMonitor(DetectDarkTheme, OnSystemThemeChanged, _darkTheme);
         RefreshDisplay(quoteService.LastSentence);
         StartTimer();
         _ = RefreshAsync();
@@ -163,6 +166,7 @@ public partial class MainWindowViewModel(
         }
         ApplyDisplayMode(quoteService.Settings.Mode);
         _placement?.ClampToWorkArea();
+        StartThemeWatcher();
         if (quoteService.Settings.WallpaperEnabled)
         {
             _ = ApplyWallpaperIfNeeded();
@@ -179,11 +183,39 @@ public partial class MainWindowViewModel(
         quoteService.Settings.Mode = mode;
         quoteService.Settings.DesktopMode = mode == DesktopMode.DesktopWidget;
         _darkTheme = DetectDarkTheme();
+        _themeMonitor?.Reset(_darkTheme);
         _micaActive = SystemBackdrop.Apply(_window, mode == DesktopMode.TopDock, _darkTheme);
         _placement?.SetMode(mode, quoteService.Settings.DockAutoHide);
         RefreshDisplay(quoteService.LastSentence);
         NotifyVisualChanges();
         RestartDockAutoHide();
+    }
+
+    /// <summary>Called when Avalonia reports an OS theme variant change.</summary>
+    public void RefreshSystemTheme() => _themeMonitor?.Sync();
+
+    /// <summary>
+    /// Windows does not flip DWMWA_USE_IMMERSIVE_DARK_MODE automatically when the
+    /// user switches system light/dark mode, and the brush bindings are computed
+    /// from _darkTheme at startup. Watch the OS preference during the app's
+    /// lifetime so Mica and all text colours follow the system immediately.
+    /// </summary>
+    private void StartThemeWatcher()
+    {
+        _themeTimer?.Stop();
+        _themeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(800) };
+        _themeTimer.Tick += (_, _) => _themeMonitor?.Sync();
+        _themeTimer.Start();
+    }
+
+    private void OnSystemThemeChanged(bool dark)
+    {
+        _darkTheme = dark;
+        if (_window is not null && IsDockMode)
+        {
+            SystemBackdrop.Apply(_window, true, dark);
+        }
+        NotifyVisualChanges();
     }
 
     /// <summary>
@@ -250,6 +282,7 @@ public partial class MainWindowViewModel(
     public void Shutdown()
     {
         _dockHideTimer?.Stop();
+        _themeTimer?.Stop();
         var settings = quoteService.Settings;
         if (settings.WallpaperEnabled && settings.WallpaperRestoreOnExit)
         {

@@ -70,6 +70,9 @@ public partial class App : Application
 
             // Switching language rebuilds the native menu with the new headers.
             UiText.LanguageChanged += RefreshTray;
+            // Runtime light/dark OS switches must refresh the dock Mica attribute
+            // and all text brushes; the view model also watches the OS preference.
+            ActualThemeVariantChanged += OnSystemThemeVariantChanged;
 
             // One silent check at startup; failures never surface as errors.
             _ = _mainViewModel.CheckForUpdatesCommand.ExecuteAsync(null);
@@ -77,6 +80,7 @@ public partial class App : Application
             lifetime.Exit += (_, _) =>
             {
                 UiText.LanguageChanged -= RefreshTray;
+                ActualThemeVariantChanged -= OnSystemThemeVariantChanged;
                 _mainViewModel.Shutdown();
                 (desktopIntegration as IDisposable)?.Dispose();
                 _trayIcon.Dispose();
@@ -84,6 +88,11 @@ public partial class App : Application
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private void OnSystemThemeVariantChanged(object? sender, EventArgs e)
+    {
+        _mainViewModel?.RefreshSystemTheme();
     }
 
     private void RefreshTray()
